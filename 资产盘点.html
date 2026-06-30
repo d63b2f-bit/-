@@ -1,0 +1,5303 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<title>资产盘点搜索入口</title>
+<style>
+:root {
+  --bg: #f5f7fb;
+  --card: #ffffff;
+  --text: #172033;
+  --muted: #657089;
+  --line: #e6eaf2;
+  --primary: #2563eb;
+  --primary-dark: #1d4ed8;
+  --done-bg: #e5e7eb;
+  --done-text: #8b95a7;
+  --highlight: #fff4c2;
+  --shadow: 0 12px 30px rgba(20, 38, 72, .08);
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", "PingFang SC", Arial, sans-serif;
+  background: linear-gradient(180deg, #eef4ff 0%, var(--bg) 240px);
+  color: var(--text);
+}
+.app {
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 10px 12px 60px;
+}
+.header {
+  background: rgba(255,255,255,.9);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  padding: 10px;
+  box-shadow: 0 10px 24px rgba(20, 38, 72, .08);
+  position: sticky;
+  top: 6px;
+  z-index: 10;
+  backdrop-filter: blur(10px);
+}
+.title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 6px;
+}
+.title h1 {
+  margin: 0;
+  font-size: 18px;
+  letter-spacing: .1px;
+}
+.badge {
+  font-size: 12px;
+  color: #fff;
+  background: var(--primary);
+  border-radius: 999px;
+  padding: 5px 9px;
+  white-space: nowrap;
+}
+.search-row {
+  display: grid;
+  grid-template-columns: minmax(160px, 300px) auto auto;
+  gap: 6px;
+  align-items: center;
+}
+input[type="search"] {
+  width: 100%;
+  max-width: 300px;
+  min-height: 32px;
+  border: 1px solid #cdd6e6;
+  border-radius: 9px;
+  padding: 0 10px;
+  font-size: 13px;
+  outline: none;
+  background: #fff;
+}
+input[type="search"]:focus {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px rgba(37,99,235,.12);
+}
+button {
+  border: 0;
+  border-radius: 9px;
+  min-height: 32px;
+  padding: 0 10px;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  background: #eef2ff;
+  color: #1e3a8a;
+}
+button.primary {
+  background: var(--primary);
+  color: #fff;
+}
+button.primary:active { background: var(--primary-dark); }
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+  align-items: center;
+  color: var(--muted);
+  font-size: 12px;
+}
+.stat {
+  padding: 5px 9px;
+  background: #f8fafc;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+}
+.tabs {
+  display: flex;
+  gap: 6px;
+  margin-left: auto;
+}
+.tab.active {
+  background: #dbeafe;
+  color: #1d4ed8;
+}
+.batch-panel {
+  display: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+  padding: 7px;
+  border: 1px dashed #bfdbfe;
+  border-radius: 11px;
+  background: #f8fbff;
+}
+.batch-panel.show { display: flex; }
+.batch-panel .batch-stat {
+  color: var(--muted);
+  font-size: 13px;
+  padding: 6px 8px;
+}
+button.warning { background: #fff7ed; color: #9a3412; }
+button.danger { background: #fee2e2; color: #991b1b; }
+#invertSelectionBtn {
+  background: linear-gradient(135deg, #f8fafc, #eef6ff);
+  color: #334155;
+  border: 1px solid rgba(191, 219, 254, .95);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.86);
+}
+#invertSelectionBtn:active {
+  transform: translateY(1px) scale(.985);
+  filter: brightness(.98);
+}
+.batch-col { display: none; width: 58px; text-align: center; }
+body.batch-mode .batch-col { display: table-cell; }
+.batch-check { width: 20px; height: 20px; vertical-align: middle; accent-color: var(--primary); }
+tbody tr.selected {
+  background: #eff6ff;
+  outline: 2px solid var(--primary);
+  outline-offset: -2px;
+}
+tbody tr.done.selected {
+  background: linear-gradient(0deg, rgba(37,99,235,.12), rgba(37,99,235,.12)), var(--done-bg);
+}
+body.batch-mode tbody tr { cursor: pointer; }
+body.batch-mode tbody tr:active { background: #dbeafe; }
+body.batch-mode thead th { top: 166px; }
+.tip {
+  margin-top: 8px;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.45;
+}
+.table-wrap {
+  margin-top: 8px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  overflow: hidden;
+  box-shadow: var(--shadow);
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+thead th {
+  position: sticky;
+  top: 118px;
+  z-index: 5;
+  background: #f8fafc;
+  color: #334155;
+  border-bottom: 1px solid var(--line);
+  padding: 10px 8px;
+  font-size: 12px;
+  text-align: left;
+}
+tbody td {
+  padding: 10px 8px;
+  border-bottom: 1px solid var(--line);
+  vertical-align: top;
+  font-size: 13px;
+  line-height: 1.4;
+}
+tbody tr {
+  transition: background .2s ease, opacity .2s ease;
+  touch-action: manipulation;
+  user-select: none;
+}
+tbody tr:active {
+  background: #eff6ff;
+}
+tbody tr.done {
+  background: var(--done-bg);
+  color: var(--done-text);
+  text-decoration: line-through;
+}
+tbody tr.highlight {
+  background: var(--highlight);
+  outline: 2px solid #f59e0b;
+  outline-offset: -2px;
+}
+tbody tr.done.highlight {
+  background: linear-gradient(0deg, rgba(245,158,11,.18), rgba(245,158,11,.18)), var(--done-bg);
+}
+.col-serial { width: 70px; }
+.col-no { width: 132px; }
+.col-name { width: 180px; }
+.col-location { width: auto; }
+.col-user { width: 132px; }
+
+.col-photo { width: 176px; }
+.photo-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.photo-actions button {
+  min-height: 36px;
+  padding: 0 12px;
+  font-size: 13px;
+  border-radius: 10px;
+}
+.photo-btn {
+  min-width: 88px;
+  background: #ecfdf5;
+  color: #047857;
+  border: 1px solid #bbf7d0;
+  box-shadow: 0 4px 10px rgba(4, 120, 87, .10);
+}
+.photo-btn.done-photo {
+  background: #dcfce7;
+  color: #166534;
+}
+.photo-view-btn {
+  min-width: 64px;
+  background: #f1f5f9;
+  color: #334155;
+  border: 1px solid #e2e8f0;
+}
+.photo-time {
+  display: block;
+  width: 100%;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.2;
+  margin-top: 2px;
+  text-decoration: none;
+}
+.hidden-file {
+  position: fixed;
+  left: -9999px;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+.modal {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, .66);
+  z-index: 120;
+  padding: 18px;
+  align-items: center;
+  justify-content: center;
+}
+.modal.show { display: flex; }
+.modal-card {
+  width: min(920px, 100%);
+  max-height: 92vh;
+  overflow: auto;
+  background: #fff;
+  border-radius: 18px;
+  box-shadow: 0 24px 70px rgba(15, 23, 42, .35);
+  padding: 14px;
+}
+.modal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+.modal-title {
+  font-weight: 800;
+  font-size: 16px;
+}
+.modal-tools {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.photo-preview {
+  width: 100%;
+  max-height: 70vh;
+  object-fit: contain;
+  border-radius: 12px;
+  background: #f8fafc;
+  border: 1px solid var(--line);
+}
+.photo-meta {
+  margin-top: 8px;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.55;
+  word-break: break-word;
+  white-space: pre-line;
+}
+
+.status {
+  display: inline-block;
+  margin-top: 5px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 12px;
+  background: #ecfeff;
+  color: #0369a1;
+}
+.done .status {
+  background: #d1d5db;
+  color: #6b7280;
+}
+.empty {
+  display: none;
+  padding: 30px 16px;
+  text-align: center;
+  color: var(--muted);
+}
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: 22px;
+  transform: translateX(-50%) translateY(20px);
+  opacity: 0;
+  pointer-events: none;
+  background: rgba(15, 23, 42, .92);
+  color: white;
+  padding: 10px 14px;
+  border-radius: 999px;
+  font-size: 14px;
+  transition: .22s ease;
+  z-index: 99;
+}
+.toast.show {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+@media (max-width: 760px) {
+  .app { padding: 8px 8px 62px; }
+  .header { border-radius: 16px; top: 4px; padding: 10px; }
+  .title { gap: 8px; margin-bottom: 6px; }
+  .title h1 { font-size: 18px; }
+  .badge { font-size: 11px; padding: 4px 8px; }
+  .search-row { grid-template-columns: 1fr auto auto; gap: 5px; }
+  input[type="search"] { min-height: 34px; font-size: 13px; padding: 0 9px; }
+  button { min-height: 34px; padding: 0 8px; font-size: 12px; }
+  .toolbar { gap: 6px; margin-top: 6px; }
+  .stat { padding: 4px 8px; font-size: 12px; }
+  .tabs { width: 100%; margin-left: 0; }
+  .tabs button { flex: 1; }
+  .table-wrap { background: transparent; border: 0; box-shadow: none; border-radius: 0; overflow: visible; margin-top: 6px; }
+  table, thead, tbody, tr, td { display: block; width: 100%; }
+  thead { display: none; }
+  tbody tr {
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    margin: 8px 0;
+    overflow: hidden;
+    box-shadow: 0 6px 14px rgba(20, 38, 72, .05);
+  }
+  tbody td {
+    border: 0;
+    padding: 6px 10px;
+    font-size: 13px;
+  }
+  tbody td.batch-col { display: none; }
+  body.batch-mode tbody td.batch-col { display: block; padding: 8px 10px 0; }
+  tbody td.batch-col::before { display: none; }
+  tbody td::before {
+    content: attr(data-label);
+    display: inline-block;
+    min-width: 66px;
+    color: var(--muted);
+    font-weight: 700;
+    font-size: 12px;
+  }
+  tbody td[data-label="资产名称"] {
+    font-size: 16px;
+    font-weight: 800;
+    padding-top: 10px;
+  }
+  tbody td[data-label="资产名称"]::before { display: none; }
+  tbody td:last-child { padding-bottom: 10px; }
+
+  .photo-actions { gap: 6px; }
+  .photo-actions button { min-height: 40px; font-size: 14px; padding: 0 14px; }
+  .photo-btn { min-width: 100px; }
+  .photo-view-btn { min-width: 72px; }
+}
+@media print {
+  .header { position: static; box-shadow: none; }
+  button, input, .tip, .tabs, .batch-panel, .modal, .hidden-file { display: none !important; }
+  tbody tr.done { background: #ddd !important; color: #777 !important; }
+}
+
+/* ===== 本版优化：顶部统计合并、卡片紧凑、导入入口 ===== */
+.summary-stat {
+  min-width: 238px;
+  justify-content: center;
+  background: linear-gradient(135deg, #eff6ff, #f8fafc);
+  color: #1e3a8a;
+  border: 1px solid #bfdbfe;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.72);
+}
+#totalBadge { box-shadow: 0 4px 10px rgba(37,99,235,.18); }
+.asset-editor-card { width: min(760px, 100%); }
+.editor-help {
+  color: var(--muted);
+  background: #f8fafc;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 10px 12px;
+  font-size: 13px;
+  line-height: 1.55;
+  margin-bottom: 10px;
+}
+.editor-help.small { font-size: 12px; margin-top: 10px; margin-bottom: 0; }
+.editor-textarea {
+  width: 100%;
+  min-height: 230px;
+  resize: vertical;
+  border: 1px solid #cdd6e6;
+  border-radius: 12px;
+  padding: 12px;
+  font-size: 14px;
+  line-height: 1.55;
+  outline: none;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Microsoft YaHei", monospace;
+}
+.editor-textarea:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(37,99,235,.12); }
+.editor-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+.mobile-meta, .custom-chip { display: none; }
+.custom-chip {
+  margin-left: 6px;
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: #ecfeff;
+  color: #0369a1;
+  font-size: 11px;
+  font-weight: 700;
+}
+.asset-name-cell { font-weight: 800; }
+.asset-no-text { color: #334155; font-weight: 700; }
+.asset-location-cell, .asset-user-cell { color: #475569; }
+
+@media (max-width: 760px) {
+  .header { padding: 9px; }
+  .search-row { grid-template-columns: 1fr auto; }
+  #clearBtn { display: none; }
+  .toolbar { align-items: stretch; }
+  .summary-stat { order: -2; width: 100%; min-width: 0; min-height: 32px; font-size: 12px; }
+  .tabs { order: -1; }
+  #importAssetsBtn, #batchToggleBtn, #downloadAllPhotosBtn, #clearAllPhotosBtn, #resetBtn { flex: 1 1 calc(50% - 6px); }
+  tbody tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      "batch batch"
+      "name photo"
+      "location photo"
+      "user photo";
+    column-gap: 8px;
+    row-gap: 2px;
+    padding: 10px;
+  }
+  tbody td { padding: 2px 0; }
+  tbody td::before { min-width: auto; margin-right: 6px; }
+  tbody td.batch-col { grid-area: batch; padding: 0; }
+  body.batch-mode tbody td.batch-col { padding: 0 0 4px; }
+  tbody td.asset-name-cell { grid-area: name; font-size: 16px; padding: 0 0 3px; line-height: 1.35; }
+  tbody td.asset-name-cell::before { display: none; }
+  tbody td.asset-serial-cell,
+  tbody td.asset-no-cell { display: none; }
+  tbody td.asset-location-cell { grid-area: location; font-size: 12px; line-height: 1.35; color: #64748b; }
+  tbody td.asset-user-cell { grid-area: user; font-size: 12px; color: #64748b; }
+  tbody td.asset-photo-cell { grid-area: photo; align-self: center; min-width: 112px; padding: 0; }
+  tbody td.asset-photo-cell::before { display: none; }
+  .photo-actions { justify-content: flex-end; align-content: center; gap: 5px; }
+  .photo-actions button { min-height: 38px; padding: 0 12px; }
+  .photo-btn { min-width: 96px; }
+  .photo-view-btn { min-width: 58px; }
+  .photo-time { text-align: right; font-size: 10px; }
+  .mobile-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    align-items: center;
+    margin-bottom: 4px;
+    font-size: 11px;
+    color: #64748b;
+    font-weight: 700;
+  }
+  .mobile-meta span {
+    background: #f1f5f9;
+    border: 1px solid #e2e8f0;
+    border-radius: 999px;
+    padding: 2px 6px;
+  }
+  .custom-chip { display: inline-block; }
+  tbody td[data-label="存放地点"]::before,
+  tbody td[data-label="使用人"]::before { font-size: 12px; }
+  .editor-textarea { min-height: 260px; font-size: 13px; }
+}
+
+
+/* ===== 高级自适应资产卡片优化版：卡片根据内容自动撑开，按钮更协调 ===== */
+:root {
+  --bg: #f3f6fb;
+  --card: #ffffff;
+  --text: #111827;
+  --muted: #667085;
+  --line: rgba(148, 163, 184, .24);
+  --primary: #2563eb;
+  --primary-dark: #1d4ed8;
+  --accent: #14b8a6;
+  --soft-blue: #eef5ff;
+  --done-bg: #f3f4f6;
+  --done-text: #9aa4b2;
+  --shadow: 0 16px 38px rgba(15, 23, 42, .08);
+}
+body {
+  background:
+    radial-gradient(circle at 20% 0%, rgba(37, 99, 235, .14), transparent 30%),
+    radial-gradient(circle at 90% 8%, rgba(20, 184, 166, .12), transparent 28%),
+    linear-gradient(180deg, #f7fbff 0%, var(--bg) 260px);
+}
+.app { padding-top: 12px; }
+.header {
+  border-radius: 22px;
+  background: rgba(255,255,255,.78);
+  border: 1px solid rgba(255,255,255,.75);
+  box-shadow: 0 18px 46px rgba(15, 23, 42, .10);
+}
+.title h1 {
+  font-size: 20px;
+  font-weight: 900;
+  letter-spacing: -.2px;
+}
+.badge {
+  background: linear-gradient(135deg, #2563eb, #14b8a6);
+  box-shadow: 0 8px 18px rgba(37,99,235,.22);
+}
+input[type="search"] {
+  border-radius: 13px;
+  border-color: rgba(148, 163, 184, .34);
+  background: rgba(255,255,255,.92);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.92);
+}
+button {
+  border-radius: 13px;
+  background: #f5f7fb;
+  color: #1f3b68;
+  border: 1px solid rgba(148, 163, 184, .22);
+  transition: transform .16s ease, box-shadow .16s ease, background .16s ease;
+}
+button:active { transform: scale(.98); }
+button.primary {
+  background: linear-gradient(135deg, #2563eb, #1d4ed8);
+  box-shadow: 0 9px 18px rgba(37,99,235,.22);
+}
+button.danger { background: #fff1f2; color: #be123c; border-color: rgba(244, 63, 94, .22); }
+button.warning { background: #fff7ed; color: #c2410c; border-color: rgba(251, 146, 60, .26); }
+.summary-stat {
+  border-radius: 14px;
+  background: linear-gradient(135deg, rgba(239,246,255,.96), rgba(240,253,250,.82));
+}
+.table-wrap {
+  border-radius: 22px;
+  box-shadow: 0 18px 42px rgba(15, 23, 42, .08);
+}
+thead th {
+  background: linear-gradient(180deg, #fbfdff, #f6f8fc);
+  font-weight: 900;
+}
+tbody tr { background: #fff; }
+tbody tr:hover { background: #fbfdff; }
+tbody tr.done {
+  text-decoration: none;
+  background: #f7f8fa;
+  color: var(--done-text);
+}
+tbody tr.done .asset-name-main,
+tbody tr.done .asset-no-text,
+tbody tr.done .field-value {
+  text-decoration: line-through;
+}
+.serial-pill,
+.status {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  white-space: nowrap;
+}
+.serial-pill {
+  min-width: 42px;
+  padding: 4px 9px;
+  border-radius: 999px;
+  background: #eff6ff;
+  color: #1d4ed8;
+  font-weight: 900;
+}
+.status {
+  margin-top: 6px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 900;
+}
+.status-todo { background: #eef2ff; color: #3730a3; }
+.status-done { background: #dcfce7; color: #166534; }
+.done .status-done { background: #e5e7eb; color: #6b7280; }
+.asset-name-main {
+  font-weight: 900;
+  letter-spacing: -.1px;
+}
+.field-label {
+  display: none;
+  color: #7b8798;
+  font-weight: 900;
+}
+.field-value {
+  word-break: break-word;
+  overflow-wrap: anywhere;
+}
+.asset-no-text { word-break: break-all; }
+.photo-actions {
+  display: grid;
+  grid-template-columns: minmax(82px, auto) auto;
+  gap: 6px;
+  align-items: center;
+}
+.photo-actions.no-photo { grid-template-columns: minmax(98px, 1fr); }
+.photo-actions button {
+  min-height: 38px;
+  border-radius: 999px;
+  font-weight: 900;
+}
+.photo-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 96px;
+  background: linear-gradient(135deg, #ecfeff, #e0f2fe);
+  color: #075985;
+  border: 1px solid rgba(14, 165, 233, .22);
+  box-shadow: 0 9px 18px rgba(14, 165, 233, .12);
+}
+.photo-btn.done-photo {
+  background: linear-gradient(135deg, #ecfdf5, #dcfce7);
+  color: #166534;
+  border-color: rgba(34,197,94,.24);
+  box-shadow: 0 9px 18px rgba(34,197,94,.12);
+}
+.btn-icon {
+  width: 20px;
+  height: 20px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  background: rgba(255,255,255,.78);
+  font-size: 15px;
+  line-height: 1;
+}
+.photo-view-btn {
+  min-width: 62px;
+  background: #ffffff;
+  color: #475569;
+  border: 1px solid rgba(148, 163, 184, .32);
+}
+.photo-time {
+  grid-column: 1 / -1;
+  display: block;
+  color: #7b8798;
+  font-size: 11px;
+  line-height: 1.3;
+  margin-top: -1px;
+}
+.done .photo-time,
+.done .photo-actions button { text-decoration: none; }
+
+@media (max-width: 760px) {
+  .app { padding: 8px 8px 72px; }
+  .header {
+    top: 5px;
+    border-radius: 20px;
+    padding: 10px;
+  }
+  .title h1 { font-size: 19px; }
+  .search-row {
+    grid-template-columns: 1fr auto;
+    gap: 7px;
+  }
+  #locateBtn { min-width: 86px; }
+  .toolbar {
+    gap: 7px;
+    align-items: stretch;
+  }
+  .tabs button,
+  .toolbar > button {
+    min-height: 38px;
+  }
+  .summary-stat {
+    min-height: 38px;
+    font-size: 13px;
+    font-weight: 900;
+  }
+
+  .table-wrap {
+    margin-top: 10px;
+    background: transparent;
+  }
+  tbody tr {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(104px, max-content);
+    grid-template-areas:
+      "batch batch"
+      "name photo"
+      "location photo"
+      "user photo";
+    column-gap: 12px;
+    row-gap: 6px;
+    align-items: start;
+    width: 100%;
+    min-height: 0;
+    height: auto;
+    padding: 13px;
+    border-radius: 20px;
+    border: 1px solid rgba(226,232,240,.92);
+    background:
+      linear-gradient(135deg, rgba(255,255,255,.98), rgba(248,250,252,.94));
+    box-shadow: 0 12px 28px rgba(15, 23, 42, .075);
+  }
+  tbody tr::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    border-radius: inherit;
+    background: linear-gradient(135deg, rgba(37,99,235,.07), transparent 38%, rgba(20,184,166,.08));
+  }
+  tbody tr.done {
+    background: linear-gradient(135deg, rgba(248,250,252,.96), rgba(241,245,249,.92));
+    opacity: .92;
+  }
+  tbody tr.highlight {
+    background: #fffaf0;
+    outline: 2px solid #f59e0b;
+    box-shadow: 0 14px 30px rgba(245,158,11,.14);
+  }
+  tbody td {
+    position: relative;
+    z-index: 1;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+  }
+  tbody td::before { display: none; }
+  tbody td.batch-col { grid-area: batch; }
+  body.batch-mode tbody td.batch-col { padding-bottom: 2px; }
+
+  tbody td.asset-serial-cell,
+  tbody td.asset-no-cell { display: none; }
+  tbody td.asset-name-cell {
+    grid-area: name;
+    align-self: start;
+  }
+  .mobile-meta {
+    display: flex;
+    gap: 5px;
+    align-items: center;
+    flex-wrap: wrap;
+    margin: 0 0 7px;
+    font-size: 11px;
+    font-weight: 900;
+  }
+  .mobile-meta span {
+    background: rgba(255,255,255,.82);
+    border: 1px solid rgba(148, 163, 184, .23);
+    color: #64748b;
+    border-radius: 999px;
+    padding: 3px 7px;
+  }
+  .mobile-meta .status-todo { background: #eef2ff; color: #3730a3; }
+  .mobile-meta .status-done { background: #dcfce7; color: #166534; }
+  .asset-name-main {
+    font-size: 17px;
+    line-height: 1.34;
+    color: #111827;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+  }
+  tbody tr.done .asset-name-main { color: #7b8798; }
+
+  tbody td.asset-location-cell,
+  tbody td.asset-user-cell {
+    display: grid;
+    grid-template-columns: 38px minmax(0, 1fr);
+    gap: 6px;
+    align-items: start;
+    color: #667085;
+    font-size: 12px;
+    line-height: 1.36;
+  }
+  tbody td.asset-location-cell { grid-area: location; }
+  tbody td.asset-user-cell { grid-area: user; }
+  .field-label {
+    display: inline-flex;
+    min-width: 38px;
+    color: #94a3b8;
+    font-size: 12px;
+  }
+  .field-value {
+    min-width: 0;
+    display: block;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+  }
+
+  tbody td.asset-photo-cell {
+    grid-area: photo;
+    justify-self: end;
+    align-self: stretch;
+    min-width: 104px;
+    width: max-content;
+    max-width: 142px;
+    display: flex;
+    align-items: center;
+  }
+  .photo-actions {
+    width: 100%;
+    display: grid;
+    grid-template-columns: 1fr;
+    justify-items: stretch;
+    align-content: center;
+    gap: 6px;
+  }
+  .photo-actions button {
+    width: 100%;
+    min-height: 42px;
+    padding: 0 13px;
+    font-size: 14px;
+  }
+  .photo-btn { min-width: 104px; }
+  .photo-view-btn {
+    min-width: 104px;
+    min-height: 36px !important;
+    font-size: 13px !important;
+  }
+  .photo-time {
+    text-align: center;
+    font-size: 10.5px;
+    color: #8a94a6;
+    max-width: 132px;
+    word-break: keep-all;
+  }
+  .custom-chip {
+    display: inline-flex;
+    vertical-align: middle;
+    margin-left: 6px;
+    padding: 2px 7px;
+    border-radius: 999px;
+    background: #ecfeff;
+    color: #0369a1;
+    font-size: 11px;
+    font-weight: 900;
+  }
+}
+@media (max-width: 430px) {
+  tbody tr {
+    grid-template-columns: minmax(0, 1fr) 104px;
+    column-gap: 10px;
+    padding: 12px;
+  }
+  .asset-name-main { font-size: 16px; }
+  tbody td.asset-location-cell,
+  tbody td.asset-user-cell {
+    grid-template-columns: 34px minmax(0, 1fr);
+    font-size: 11.5px;
+  }
+  .field-label { min-width: 34px; font-size: 11.5px; }
+  tbody td.asset-photo-cell {
+    min-width: 100px;
+    max-width: 110px;
+  }
+  .photo-btn,
+  .photo-view-btn { min-width: 100px; }
+  .photo-actions button {
+    min-height: 40px;
+    padding: 0 10px;
+  }
+}
+@media (max-width: 360px) {
+  tbody tr {
+    grid-template-columns: 1fr;
+    grid-template-areas:
+      "batch"
+      "name"
+      "location"
+      "user"
+      "photo";
+  }
+  tbody td.asset-photo-cell {
+    width: 100%;
+    max-width: none;
+    justify-self: stretch;
+  }
+  .photo-actions {
+    grid-template-columns: 1fr 1fr;
+    align-items: center;
+  }
+  .photo-actions.no-photo { grid-template-columns: 1fr; }
+  .photo-time { grid-column: 1 / -1; max-width: none; }
+}
+
+
+/* ===== v2 微调：使用人单行、搜索框简约、照片查看弹窗高级化 ===== */
+input[type="search"] {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+input[type="search"]::placeholder {
+  color: #94a3b8;
+  font-size: 13px;
+  letter-spacing: 0;
+}
+.asset-user-cell .field-value {
+  white-space: nowrap;
+  word-break: keep-all;
+  overflow-wrap: normal;
+}
+.photo-modal {
+  background:
+    radial-gradient(circle at 20% 10%, rgba(59,130,246,.24), transparent 34%),
+    radial-gradient(circle at 80% 0%, rgba(20,184,166,.18), transparent 32%),
+    rgba(15, 23, 42, .72);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+.photo-viewer-card {
+  width: min(960px, 100%);
+  padding: 0;
+  overflow: hidden;
+  border-radius: 26px;
+  border: 1px solid rgba(255,255,255,.72);
+  background: linear-gradient(180deg, rgba(255,255,255,.96), rgba(248,250,252,.98));
+  box-shadow: 0 30px 90px rgba(2, 6, 23, .45);
+}
+.photo-viewer-head {
+  margin: 0;
+  padding: 15px 16px 12px;
+  border-bottom: 1px solid rgba(226,232,240,.82);
+  background: linear-gradient(135deg, rgba(239,246,255,.96), rgba(240,253,250,.78));
+}
+.photo-title-wrap { min-width: 0; }
+.photo-viewer-head .modal-title {
+  font-size: 17px;
+  font-weight: 950;
+  letter-spacing: -.2px;
+  color: #0f172a;
+  line-height: 1.25;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 48vw;
+}
+.photo-modal-subtitle {
+  margin-top: 4px;
+  color: #64748b;
+  font-size: 12px;
+  font-weight: 800;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 52vw;
+}
+.photo-viewer-tools { flex-shrink: 0; gap: 6px; }
+.photo-viewer-tools button {
+  min-height: 34px;
+  padding: 0 12px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 900;
+}
+.photo-viewer-tools .ghost-close {
+  background: rgba(255,255,255,.74);
+  color: #475569;
+}
+.photo-preview-shell {
+  margin: 14px;
+  padding: 10px;
+  border-radius: 22px;
+  background: linear-gradient(135deg, rgba(15,23,42,.04), rgba(148,163,184,.08));
+  border: 1px solid rgba(226,232,240,.92);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.9);
+}
+.photo-preview {
+  display: block;
+  width: 100%;
+  max-height: 68vh;
+  object-fit: contain;
+  border-radius: 16px;
+  background: #0f172a;
+  border: 0;
+  box-shadow: 0 16px 38px rgba(15, 23, 42, .18);
+}
+.photo-meta-grid {
+  margin: 0 14px 14px;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  color: #475569;
+  background: transparent;
+  border: 0;
+  padding: 0;
+  white-space: normal;
+}
+.photo-meta-row {
+  min-width: 0;
+  padding: 10px 11px;
+  border-radius: 16px;
+  background: rgba(255,255,255,.86);
+  border: 1px solid rgba(226,232,240,.88);
+  box-shadow: 0 8px 18px rgba(15,23,42,.045);
+}
+.photo-meta-row span {
+  display: block;
+  margin-bottom: 4px;
+  color: #94a3b8;
+  font-size: 11px;
+  line-height: 1.2;
+  font-weight: 900;
+}
+.photo-meta-row b {
+  display: block;
+  color: #1f2937;
+  font-size: 12px;
+  line-height: 1.42;
+  font-weight: 850;
+  word-break: break-word;
+}
+.photo-meta-row.address { grid-column: 1 / -1; }
+@media (max-width: 760px) {
+  input[type="search"]::placeholder { font-size: 12.5px; }
+  tbody tr {
+    grid-template-areas:
+      "batch batch"
+      "name photo"
+      "location photo"
+      "user user";
+  }
+  tbody td.asset-user-cell {
+    grid-area: user;
+    grid-template-columns: 40px minmax(0, 1fr);
+    padding-top: 1px;
+  }
+  tbody td.asset-user-cell .field-label { min-width: 40px; }
+  tbody td.asset-user-cell .field-value {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .modal.photo-modal { padding: 10px; align-items: center; }
+  .photo-viewer-card { border-radius: 24px; max-height: 94vh; }
+  .photo-viewer-head { padding: 13px 12px 10px; align-items: flex-start; }
+  .photo-viewer-head .modal-title { max-width: 44vw; font-size: 16px; }
+  .photo-modal-subtitle { max-width: 44vw; }
+  .photo-viewer-tools { justify-content: flex-end; }
+  .photo-viewer-tools button { min-height: 32px; padding: 0 10px; font-size: 12px; }
+  .photo-preview-shell { margin: 10px; padding: 7px; border-radius: 20px; }
+  .photo-preview { max-height: 62vh; border-radius: 15px; }
+  .photo-meta-grid { margin: 0 10px 10px; grid-template-columns: 1fr; gap: 7px; }
+  .photo-meta-row { padding: 9px 10px; border-radius: 15px; }
+}
+@media (max-width: 430px) {
+  tbody td.asset-user-cell { grid-template-columns: 42px minmax(0, 1fr); }
+  tbody td.asset-user-cell .field-label { min-width: 42px; }
+  .photo-viewer-head .modal-title,
+  .photo-modal-subtitle { max-width: 40vw; }
+  .photo-viewer-tools button { padding: 0 8px; }
+}
+
+
+/* ===== v3：顶部可收叠、查看弹窗极简高级、移动端防溢出 ===== */
+.title-pro {
+  align-items: center;
+  width: 100%;
+  min-width: 0;
+}
+.title-main {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+.title-main h1 {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.collapse-toggle {
+  flex: 0 0 auto;
+  width: 34px;
+  height: 34px;
+  min-height: 34px;
+  padding: 0;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, #eef6ff, #ffffff);
+  color: #1e40af;
+  border: 1px solid rgba(191, 219, 254, .9);
+  box-shadow: 0 8px 18px rgba(37, 99, 235, .10), inset 0 1px 0 rgba(255,255,255,.9);
+  font-size: 20px;
+  line-height: 1;
+}
+.collapse-toggle:active { transform: scale(.96); }
+.collapse-icon { transform: translateY(-1px); }
+.header.collapsed {
+  padding-bottom: 10px;
+}
+.header.collapsed .search-row,
+.header.collapsed .toolbar,
+.header.collapsed .batch-panel {
+  display: none !important;
+}
+.header.collapsed .title { margin-bottom: 0; }
+.header.collapsed .collapse-icon { transform: translateY(1px); }
+.header,
+.table-wrap,
+tbody tr { max-width: 100%; }
+.search-row { min-width: 0; }
+.search-row > * { min-width: 0; }
+#q {
+  min-width: 0;
+  width: 100%;
+  max-width: 100%;
+  text-overflow: ellipsis;
+}
+#q::placeholder {
+  color: #98a4b8;
+  opacity: 1;
+  font-size: 13px;
+}
+tbody tr.done,
+tbody tr.done * {
+  text-decoration: none !important;
+}
+tbody td.asset-user-cell {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+}
+tbody td.asset-user-cell .field-label,
+tbody td.asset-user-cell .field-value {
+  white-space: nowrap;
+  word-break: keep-all;
+}
+tbody td.asset-user-cell .field-value {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.photo-modal {
+  background: radial-gradient(circle at 18% 0%, rgba(96,165,250,.22), transparent 36%), rgba(15, 23, 42, .68) !important;
+  backdrop-filter: blur(14px) saturate(1.12);
+  -webkit-backdrop-filter: blur(14px) saturate(1.12);
+  padding: 18px;
+}
+.photo-viewer-clean {
+  position: relative;
+  width: min(760px, calc(100vw - 26px));
+  padding: 14px;
+  border-radius: 28px;
+  border: 1px solid rgba(255,255,255,.78);
+  background: linear-gradient(180deg, rgba(255,255,255,.98), rgba(248,250,252,.96));
+  box-shadow: 0 30px 90px rgba(2,6,23,.42), inset 0 1px 0 rgba(255,255,255,.95);
+  overflow: visible;
+}
+.photo-close-float {
+  position: absolute;
+  right: -8px;
+  top: -10px;
+  z-index: 2;
+  width: 36px;
+  height: 36px;
+  min-height: 36px;
+  padding: 0;
+  border-radius: 999px;
+  background: rgba(15,23,42,.78);
+  color: #fff;
+  border: 1px solid rgba(255,255,255,.7);
+  box-shadow: 0 12px 26px rgba(15,23,42,.28);
+  font-size: 24px;
+  line-height: 32px;
+  font-weight: 500;
+}
+.photo-viewer-clean .photo-preview-shell {
+  margin: 0;
+  padding: 8px;
+  border-radius: 22px;
+  background: linear-gradient(135deg, rgba(226,232,240,.62), rgba(241,245,249,.96));
+  border: 1px solid rgba(226,232,240,.95);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.92);
+}
+.photo-viewer-clean .photo-preview {
+  width: 100%;
+  max-height: min(68vh, 720px);
+  object-fit: contain;
+  display: block;
+  border-radius: 16px;
+  background: #0f172a;
+  box-shadow: 0 14px 34px rgba(15,23,42,.16);
+}
+.photo-viewer-actions {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 12px;
+}
+.viewer-action {
+  min-height: 44px;
+  border-radius: 999px;
+  padding: 0 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 900;
+  border: 1px solid rgba(203,213,225,.95);
+  background: rgba(255,255,255,.84);
+  color: #172033;
+  box-shadow: 0 8px 18px rgba(15,23,42,.06), inset 0 1px 0 rgba(255,255,255,.9);
+}
+.viewer-action span { font-size: 16px; line-height: 1; }
+.viewer-action.primary-action {
+  background: linear-gradient(135deg, #2563eb, #1d4ed8);
+  border-color: rgba(37,99,235,.25);
+  color: #fff;
+  box-shadow: 0 12px 24px rgba(37,99,235,.22);
+}
+.viewer-action.retake-action {
+  color: #14532d;
+  background: linear-gradient(135deg, #ecfdf5, #f8fffb);
+  border-color: rgba(134,239,172,.7);
+}
+.viewer-action.delete-action {
+  color: #b91c1c;
+  background: linear-gradient(135deg, #fff1f2, #fffafa);
+  border-color: rgba(254,202,202,.9);
+}
+.photo-hidden-meta,
+.photo-meta-grid,
+.photo-modal-subtitle,
+.photo-title-wrap,
+.photo-viewer-head {
+  display: none !important;
+}
+@media (max-width: 760px) {
+  .app {
+    width: 100%;
+    padding-left: max(8px, env(safe-area-inset-left));
+    padding-right: max(8px, env(safe-area-inset-right));
+  }
+  .header {
+    width: 100%;
+    overflow: hidden;
+    border-radius: 18px;
+    padding: 10px;
+  }
+  .title-main { gap: 6px; }
+  .title-main h1 {
+    font-size: clamp(20px, 5.2vw, 28px);
+    letter-spacing: -.5px;
+  }
+  .collapse-toggle {
+    width: 30px;
+    height: 30px;
+    min-height: 30px;
+    font-size: 18px;
+  }
+  .badge {
+    flex: 0 0 auto;
+    max-width: 86px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .search-row {
+    grid-template-columns: minmax(0, 1fr) minmax(92px, 112px);
+    gap: 8px;
+  }
+  #q {
+    min-height: 42px;
+    padding-left: 14px;
+    padding-right: 10px;
+    font-size: 14px;
+  }
+  #q::placeholder { font-size: 13px; }
+  #locateBtn {
+    min-width: 0;
+    padding: 0 10px;
+    white-space: nowrap;
+  }
+  .summary-stat {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  tbody tr {
+    overflow: hidden;
+  }
+  tbody td.asset-user-cell {
+    display: grid;
+    grid-template-columns: 50px minmax(0, 1fr);
+    align-items: center;
+    column-gap: 8px;
+    width: 100%;
+    max-width: 100%;
+    padding-top: 4px;
+  }
+  tbody td.asset-user-cell .field-label {
+    min-width: 50px;
+    color: #1d4ed8;
+  }
+  tbody td.asset-user-cell .field-value {
+    display: block;
+    max-width: 100%;
+  }
+  .modal.photo-modal {
+    padding: 14px;
+    align-items: center;
+  }
+  .photo-viewer-clean {
+    width: calc(100vw - 28px);
+    padding: 10px;
+    border-radius: 24px;
+    max-height: 88vh;
+  }
+  .photo-close-float {
+    right: -5px;
+    top: -8px;
+    width: 34px;
+    height: 34px;
+    min-height: 34px;
+    font-size: 22px;
+  }
+  .photo-viewer-clean .photo-preview-shell {
+    padding: 7px;
+    border-radius: 20px;
+  }
+  .photo-viewer-clean .photo-preview {
+    max-height: 62vh;
+    border-radius: 15px;
+  }
+  .photo-viewer-actions {
+    gap: 8px;
+    margin-top: 10px;
+  }
+  .viewer-action {
+    min-height: 42px;
+    font-size: 13px;
+    padding: 0 8px;
+  }
+}
+@media (max-width: 390px) {
+  .title-main h1 { font-size: 20px; }
+  .badge { max-width: 78px; font-size: 11px; }
+  .search-row { grid-template-columns: minmax(0, 1fr) 96px; }
+  #locateBtn { font-size: 12px; }
+  .viewer-action { font-size: 12px; gap: 4px; }
+}
+
+
+
+/* ===== v4：折叠箭头精致化、使用人颜色统一为卡片灰色 ===== */
+.collapse-toggle {
+  width: 36px;
+  height: 36px;
+  min-height: 36px;
+  padding: 0;
+  border-radius: 14px;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  color: #1d4ed8;
+  background: linear-gradient(145deg, rgba(255,255,255,.96), rgba(236,245,255,.92));
+  border: 1px solid rgba(191,219,254,.92);
+  box-shadow:
+    0 10px 22px rgba(37,99,235,.13),
+    inset 0 1px 0 rgba(255,255,255,.95),
+    inset 0 -1px 0 rgba(191,219,254,.42);
+  transition: transform .18s ease, box-shadow .18s ease, background .18s ease;
+}
+.collapse-toggle::before {
+  content: "";
+  position: absolute;
+  inset: 5px;
+  border-radius: 10px;
+  background: linear-gradient(180deg, rgba(37,99,235,.10), rgba(14,165,233,.05));
+  z-index: -1;
+}
+.collapse-toggle::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: radial-gradient(circle at 28% 18%, rgba(255,255,255,.95), transparent 34%);
+  pointer-events: none;
+}
+.collapse-toggle:active {
+  transform: scale(.94);
+  box-shadow: 0 6px 14px rgba(37,99,235,.12), inset 0 1px 0 rgba(255,255,255,.9);
+}
+.collapse-icon {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  transform: rotate(0deg) !important;
+  transition: transform .24s cubic-bezier(.2,.8,.2,1);
+}
+.collapse-svg {
+  width: 21px;
+  height: 21px;
+  display: block;
+  filter: drop-shadow(0 1px 0 rgba(255,255,255,.9));
+}
+.header.collapsed .collapse-icon,
+.collapse-toggle.is-collapsed .collapse-icon {
+  transform: rotate(180deg) !important;
+}
+.header.collapsed .collapse-toggle {
+  background: linear-gradient(145deg, rgba(255,255,255,.98), rgba(241,248,255,.94));
+}
+.asset-user-cell,
+tbody td.asset-user-cell,
+tbody td.asset-user-cell .field-label,
+tbody td.asset-user-cell .field-value {
+  color: #64748b !important;
+}
+tbody td.asset-user-cell .field-label {
+  font-weight: 800;
+}
+@media (max-width: 760px) {
+  .collapse-toggle {
+    width: 34px;
+    height: 34px;
+    min-height: 34px;
+    border-radius: 13px;
+  }
+  .collapse-svg { width: 20px; height: 20px; }
+  tbody td.asset-user-cell .field-label,
+  tbody td.asset-user-cell .field-value {
+    color: #64748b !important;
+  }
+}
+
+
+
+/* ===== v5：导入资产独立界面 + Excel读取 + 拍照识别入口 ===== */
+.import-screen-modal {
+  align-items: stretch;
+  justify-content: center;
+  padding: 0;
+  background:
+    radial-gradient(circle at 20% 0%, rgba(37,99,235,.24), transparent 32%),
+    radial-gradient(circle at 88% 8%, rgba(20,184,166,.20), transparent 30%),
+    rgba(15,23,42,.46);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+}
+.import-page {
+  width: min(980px, 100%);
+  height: 100dvh;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  background:
+    radial-gradient(circle at 8% 0%, rgba(37,99,235,.10), transparent 36%),
+    linear-gradient(180deg, #f8fbff 0%, #eef4fb 100%);
+  color: #0f172a;
+  overflow: hidden;
+}
+.import-nav {
+  flex: 0 0 auto;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  padding: max(12px, env(safe-area-inset-top)) 14px 12px;
+  background: rgba(255,255,255,.82);
+  border-bottom: 1px solid rgba(226,232,240,.82);
+  box-shadow: 0 8px 24px rgba(15,23,42,.06);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+}
+.import-back,
+.import-save-mini {
+  min-height: 38px;
+  border-radius: 999px;
+  padding: 0 14px;
+  white-space: nowrap;
+}
+.import-back {
+  width: 42px;
+  padding: 0;
+  font-size: 22px;
+  color: #334155;
+  background: rgba(255,255,255,.88);
+}
+.import-save-mini {
+  color: #fff;
+  border: 0;
+  background: linear-gradient(135deg, #2563eb, #1d4ed8);
+  box-shadow: 0 10px 22px rgba(37,99,235,.22);
+}
+.import-nav-title { min-width: 0; }
+.import-nav-title strong {
+  display: block;
+  font-size: 19px;
+  font-weight: 950;
+  letter-spacing: -.3px;
+  line-height: 1.2;
+}
+.import-nav-title span {
+  display: block;
+  margin-top: 3px;
+  font-size: 12px;
+  color: #64748b;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.import-content {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  padding: 12px 14px 92px;
+}
+.import-hero,
+.import-pane,
+.import-preview-card,
+.import-current-card {
+  border: 1px solid rgba(226,232,240,.86);
+  background: rgba(255,255,255,.84);
+  border-radius: 24px;
+  box-shadow: 0 18px 42px rgba(15,23,42,.075);
+}
+.import-hero {
+  padding: 16px;
+  margin-bottom: 12px;
+  background:
+    linear-gradient(135deg, rgba(239,246,255,.96), rgba(240,253,250,.90)),
+    #fff;
+}
+.import-hero h2 {
+  margin: 0;
+  font-size: 20px;
+  line-height: 1.25;
+  font-weight: 950;
+  letter-spacing: -.3px;
+}
+.import-hero p {
+  margin: 8px 0 0;
+  color: #64748b;
+  font-size: 13px;
+  line-height: 1.55;
+}
+.import-tips {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 12px;
+}
+.import-tip {
+  min-width: 0;
+  padding: 10px;
+  border-radius: 16px;
+  background: rgba(255,255,255,.78);
+  border: 1px solid rgba(191,219,254,.64);
+}
+.import-tip b {
+  display: block;
+  font-size: 13px;
+  color: #1e3a8a;
+  margin-bottom: 4px;
+}
+.import-tip span {
+  display: block;
+  font-size: 11px;
+  color: #64748b;
+  line-height: 1.35;
+}
+.import-mode-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin: 12px 0;
+}
+.import-mode-card {
+  min-height: 62px;
+  padding: 9px 8px;
+  border-radius: 18px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  color: #334155;
+  background: rgba(255,255,255,.76);
+  border: 1px solid rgba(203,213,225,.82);
+  box-shadow: 0 8px 18px rgba(15,23,42,.035);
+}
+.import-mode-card .mode-icon { font-size: 20px; line-height: 1; }
+.import-mode-card .mode-title { font-size: 13px; font-weight: 900; }
+.import-mode-card.active {
+  color: #1d4ed8;
+  border-color: rgba(37,99,235,.42);
+  background: linear-gradient(135deg, #eff6ff, #ffffff);
+  box-shadow: 0 12px 26px rgba(37,99,235,.13);
+}
+.import-pane {
+  display: none;
+  padding: 14px;
+  margin-bottom: 12px;
+}
+.import-pane.active { display: block; }
+.pane-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+.pane-head h3 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 950;
+}
+.pane-head p {
+  margin: 5px 0 0;
+  color: #64748b;
+  font-size: 12px;
+  line-height: 1.45;
+}
+.pane-tools,
+.editor-actions,
+.import-file-actions,
+.import-ocr-actions,
+.import-manage-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.pane-tools button,
+.import-file-actions button,
+.import-ocr-actions button,
+.import-manage-actions button {
+  min-height: 36px;
+  border-radius: 13px;
+  padding: 0 12px;
+}
+.editor-textarea.import-textarea {
+  min-height: 220px;
+  border-radius: 20px;
+  background: rgba(255,255,255,.94);
+  border-color: rgba(203,213,225,.88);
+  font-size: 13px;
+  line-height: 1.6;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.9);
+}
+.import-format-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+}
+.format-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 8px;
+  border-radius: 999px;
+  color: #475569;
+  background: #f8fafc;
+  border: 1px solid rgba(226,232,240,.92);
+  font-size: 11px;
+  font-weight: 800;
+}
+.import-dropzone {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 170px;
+  padding: 20px;
+  border-radius: 22px;
+  border: 1.5px dashed rgba(37,99,235,.42);
+  background:
+    radial-gradient(circle at 30% 0%, rgba(37,99,235,.08), transparent 35%),
+    rgba(248,250,252,.82);
+  text-align: center;
+}
+.import-dropzone.dragover {
+  border-color: #2563eb;
+  background: #eff6ff;
+}
+.import-drop-icon {
+  width: 56px;
+  height: 56px;
+  border-radius: 20px;
+  display: inline-grid;
+  place-items: center;
+  color: #1d4ed8;
+  background: #eff6ff;
+  font-size: 28px;
+  margin-bottom: 10px;
+}
+.import-dropzone h3,
+.import-photo-card h3 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 950;
+}
+.import-dropzone p,
+.import-photo-card p {
+  margin: 7px auto 12px;
+  max-width: 520px;
+  color: #64748b;
+  font-size: 12px;
+  line-height: 1.5;
+}
+.import-file-name,
+.import-ocr-status {
+  margin-top: 10px;
+  color: #475569;
+  font-size: 12px;
+  line-height: 1.45;
+  word-break: break-word;
+}
+.import-photo-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(220px, 300px);
+  gap: 12px;
+  align-items: stretch;
+}
+.import-photo-card {
+  min-height: 210px;
+  padding: 18px;
+  border-radius: 22px;
+  background: linear-gradient(135deg, rgba(239,246,255,.96), rgba(255,255,255,.88));
+  border: 1px solid rgba(191,219,254,.72);
+}
+.ocr-preview-box {
+  min-height: 210px;
+  border-radius: 22px;
+  border: 1px solid rgba(226,232,240,.92);
+  background: rgba(248,250,252,.86);
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+}
+.ocr-preview-box img {
+  width: 100%;
+  height: 100%;
+  max-height: 310px;
+  object-fit: contain;
+  display: none;
+}
+.ocr-preview-box.has-image img { display: block; }
+.ocr-preview-empty {
+  color: #94a3b8;
+  font-size: 13px;
+  padding: 18px;
+  text-align: center;
+}
+.ocr-preview-box.has-image .ocr-preview-empty { display: none; }
+.import-preview-card {
+  padding: 14px;
+}
+.import-preview-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+.import-preview-head h3 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 950;
+}
+.import-preview-stat {
+  color: #1d4ed8;
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
+  border-radius: 999px;
+  padding: 5px 9px;
+  font-size: 12px;
+  font-weight: 900;
+  white-space: nowrap;
+}
+.import-preview-list {
+  display: grid;
+  gap: 8px;
+  max-height: 360px;
+  overflow: auto;
+  padding-right: 2px;
+}
+.import-preview-item,
+.import-current-item {
+  border: 1px solid rgba(226,232,240,.88);
+  background: rgba(255,255,255,.88);
+  border-radius: 16px;
+  padding: 10px;
+}
+.preview-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 7px;
+}
+.preview-meta span {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 7px;
+  border-radius: 999px;
+  background: #f1f5f9;
+  color: #475569;
+  font-size: 11px;
+  font-weight: 900;
+}
+.preview-name {
+  color: #0f172a;
+  font-size: 14px;
+  font-weight: 950;
+  line-height: 1.35;
+  margin-bottom: 6px;
+}
+.preview-sub {
+  color: #64748b;
+  font-size: 12px;
+  line-height: 1.45;
+}
+.import-empty {
+  padding: 22px 10px;
+  text-align: center;
+  color: #94a3b8;
+  font-size: 13px;
+}
+.import-current-card { padding: 14px; }
+.import-current-list { display: grid; gap: 8px; margin-top: 10px; }
+.import-current-item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+  align-items: center;
+}
+.import-current-item strong {
+  display: block;
+  font-size: 14px;
+  line-height: 1.35;
+}
+.import-current-item small {
+  display: block;
+  color: #64748b;
+  margin-top: 4px;
+  line-height: 1.35;
+}
+.import-delete-one {
+  min-height: 34px;
+  color: #be123c;
+  background: #fff1f2;
+  border-color: rgba(244,63,94,.22);
+}
+.import-bottom {
+  position: fixed;
+  left: 50%;
+  bottom: 0;
+  transform: translateX(-50%);
+  width: min(980px, 100%);
+  padding: 10px 14px max(10px, env(safe-area-inset-bottom));
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  background: rgba(255,255,255,.86);
+  border-top: 1px solid rgba(226,232,240,.86);
+  box-shadow: 0 -12px 34px rgba(15,23,42,.10);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+}
+.import-bottom button {
+  min-height: 46px;
+  border-radius: 16px;
+  font-size: 14px;
+}
+.import-bottom .danger { grid-column: 1 / -1; }
+body.import-open { overflow: hidden; }
+@media (min-width: 981px) {
+  .import-page { border-left: 1px solid rgba(226,232,240,.86); border-right: 1px solid rgba(226,232,240,.86); }
+}
+@media (max-width: 760px) {
+  .import-nav { padding-left: 10px; padding-right: 10px; }
+  .import-nav-title strong { font-size: 18px; }
+  .import-content { padding: 10px 10px 96px; }
+  .import-hero { border-radius: 22px; padding: 14px; }
+  .import-hero h2 { font-size: 18px; }
+  .import-tips { grid-template-columns: 1fr; }
+  .import-mode-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .import-mode-card { min-height: 58px; }
+  .pane-head { display: block; }
+  .pane-tools { margin-top: 10px; }
+  .editor-textarea.import-textarea { min-height: 260px; }
+  .import-photo-grid { grid-template-columns: 1fr; }
+  .import-preview-list { max-height: 320px; }
+  .import-bottom { padding-left: 10px; padding-right: 10px; }
+}
+@media (max-width: 390px) {
+  .import-save-mini { padding: 0 10px; font-size: 12px; }
+  .import-bottom { grid-template-columns: 1fr; }
+  .import-bottom .danger { grid-column: auto; }
+}
+
+
+/* ===== v6：导入界面精修 + 识别预览完整显示 + 高级返回/退出按钮 ===== */
+.import-nav-pro {
+  grid-template-columns: auto minmax(0, 1fr) auto !important;
+  gap: 12px !important;
+  padding: max(14px, env(safe-area-inset-top)) 14px 12px !important;
+  background:
+    linear-gradient(180deg, rgba(255,255,255,.94), rgba(248,251,255,.82)) !important;
+  border-bottom: 1px solid rgba(203,213,225,.72) !important;
+  box-shadow: 0 10px 32px rgba(15,23,42,.075) !important;
+}
+.import-nav-btn,
+.import-exit,
+.import-save-mini {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 6px !important;
+  border: 1px solid rgba(203,213,225,.78) !important;
+  box-shadow: 0 8px 18px rgba(15,23,42,.06), inset 0 1px 0 rgba(255,255,255,.92) !important;
+  transition: transform .18s ease, box-shadow .18s ease, background .18s ease !important;
+}
+.import-nav-btn:active,
+.import-exit:active,
+.import-save-mini:active,
+.preview-expand-btn:active,
+.import-bottom button:active {
+  transform: scale(.97) !important;
+}
+.import-back {
+  width: auto !important;
+  min-width: 74px !important;
+  height: 42px !important;
+  padding: 0 13px 0 10px !important;
+  border-radius: 999px !important;
+  color: #0f172a !important;
+  background: rgba(255,255,255,.88) !important;
+}
+.import-back .nav-btn-icon {
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #1d4ed8;
+  background: #eff6ff;
+  font-size: 25px;
+  line-height: 1;
+  font-weight: 700;
+  padding-bottom: 3px;
+}
+.import-back .nav-btn-text {
+  font-size: 13px;
+  font-weight: 950;
+  letter-spacing: .1px;
+}
+.import-nav-title strong {
+  letter-spacing: -.4px !important;
+}
+.import-nav-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.import-save-mini {
+  height: 42px !important;
+  min-height: 42px !important;
+  padding: 0 14px !important;
+  border-radius: 999px !important;
+  border-color: rgba(37,99,235,.40) !important;
+  background: linear-gradient(135deg, #2563eb 0%, #1556d9 62%, #0f9fd7 100%) !important;
+  color: #fff !important;
+  font-size: 13px !important;
+  font-weight: 950 !important;
+  box-shadow: 0 12px 25px rgba(37,99,235,.24) !important;
+}
+.import-save-mini span { font-size: 13px; }
+.import-exit {
+  width: 42px;
+  height: 42px;
+  min-height: 42px;
+  padding: 0;
+  border-radius: 999px;
+  color: #64748b;
+  background: rgba(255,255,255,.88);
+  font-size: 22px;
+  font-weight: 800;
+}
+.import-exit span {
+  transform: translateY(-1px);
+}
+.import-content {
+  scroll-padding-bottom: 120px;
+}
+.import-hero,
+.import-pane,
+.import-preview-card,
+.import-current-card {
+  box-shadow: 0 18px 48px rgba(15,23,42,.08), inset 0 1px 0 rgba(255,255,255,.72) !important;
+}
+.import-preview-card {
+  padding: 0 !important;
+  overflow: hidden !important;
+  border-radius: 26px !important;
+}
+.import-preview-head {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  margin: 0 !important;
+  padding: 14px 14px 12px !important;
+  background: linear-gradient(180deg, rgba(255,255,255,.96), rgba(248,251,255,.92)) !important;
+  border-bottom: 1px solid rgba(226,232,240,.88) !important;
+}
+.import-preview-head h3 {
+  font-size: 17px !important;
+  line-height: 1.15 !important;
+}
+.import-preview-head p {
+  margin: 5px 0 0;
+  color: #64748b;
+  font-size: 12px;
+  line-height: 1.35;
+}
+.import-preview-actions {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.preview-expand-btn {
+  min-height: 32px;
+  padding: 0 11px;
+  border-radius: 999px;
+  color: #1e3a8a;
+  background: rgba(239,246,255,.92);
+  border: 1px solid rgba(191,219,254,.92);
+  font-size: 12px;
+  font-weight: 950;
+  box-shadow: 0 7px 16px rgba(37,99,235,.09);
+}
+.import-preview-list {
+  display: grid !important;
+  gap: 9px !important;
+  min-height: 240px !important;
+  max-height: clamp(420px, 58dvh, 720px) !important;
+  overflow: auto !important;
+  padding: 12px 12px 14px !important;
+  background:
+    radial-gradient(circle at 10% 0%, rgba(37,99,235,.055), transparent 35%),
+    rgba(248,250,252,.62) !important;
+  -webkit-overflow-scrolling: touch;
+}
+.import-preview-list::-webkit-scrollbar,
+.import-current-list::-webkit-scrollbar,
+.import-content::-webkit-scrollbar {
+  width: 6px;
+}
+.import-preview-list::-webkit-scrollbar-thumb,
+.import-current-list::-webkit-scrollbar-thumb,
+.import-content::-webkit-scrollbar-thumb {
+  background: rgba(148,163,184,.52);
+  border-radius: 999px;
+}
+.import-preview-item,
+.import-current-item {
+  border-color: rgba(203,213,225,.78) !important;
+  background: rgba(255,255,255,.94) !important;
+  box-shadow: 0 10px 22px rgba(15,23,42,.045) !important;
+}
+.import-preview-item {
+  padding: 12px !important;
+  border-radius: 18px !important;
+}
+.preview-meta {
+  margin-bottom: 8px !important;
+}
+.preview-meta span {
+  background: linear-gradient(180deg, #f8fafc, #eef4fb) !important;
+  border: 1px solid rgba(226,232,240,.92) !important;
+  color: #475569 !important;
+}
+.preview-name {
+  font-size: 15px !important;
+  color: #111827 !important;
+  margin-bottom: 8px !important;
+  word-break: break-word;
+}
+.preview-sub {
+  display: grid !important;
+  gap: 5px !important;
+  color: #64748b !important;
+  font-size: 12px !important;
+  line-height: 1.42 !important;
+}
+.preview-line {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr);
+  gap: 8px;
+  align-items: start;
+  min-width: 0;
+}
+.preview-line b {
+  color: #334155;
+  font-weight: 950;
+  white-space: nowrap;
+}
+.preview-line span {
+  min-width: 0;
+  word-break: break-word;
+}
+.import-screen-modal.preview-expanded {
+  background: rgba(15,23,42,.58) !important;
+}
+.import-screen-modal.preview-expanded .import-preview-card {
+  position: fixed;
+  z-index: 260;
+  left: 50%;
+  transform: translateX(-50%);
+  top: max(10px, env(safe-area-inset-top));
+  bottom: max(74px, env(safe-area-inset-bottom));
+  width: min(940px, calc(100% - 20px));
+  display: flex;
+  flex-direction: column;
+  border-radius: 28px !important;
+  box-shadow: 0 30px 90px rgba(15,23,42,.30) !important;
+}
+.import-screen-modal.preview-expanded .import-preview-list {
+  flex: 1 1 auto;
+  max-height: none !important;
+  min-height: 0 !important;
+}
+.import-screen-modal.preview-expanded .preview-expand-btn {
+  color: #fff;
+  background: linear-gradient(135deg, #2563eb, #0f9fd7);
+  border-color: rgba(37,99,235,.40);
+}
+.import-bottom {
+  border-radius: 24px 24px 0 0 !important;
+  background: rgba(255,255,255,.92) !important;
+}
+.import-bottom button {
+  font-weight: 950 !important;
+  box-shadow: 0 10px 22px rgba(15,23,42,.06), inset 0 1px 0 rgba(255,255,255,.78) !important;
+}
+.import-bottom .primary {
+  background: linear-gradient(135deg, #2563eb, #1556d9) !important;
+  box-shadow: 0 12px 26px rgba(37,99,235,.22) !important;
+}
+@media (max-width: 760px) {
+  .import-nav-pro {
+    padding-left: 10px !important;
+    padding-right: 10px !important;
+    gap: 8px !important;
+  }
+  .import-back {
+    min-width: 44px !important;
+    width: 44px !important;
+    height: 40px !important;
+    padding: 0 !important;
+  }
+  .import-back .nav-btn-text { display: none; }
+  .import-back .nav-btn-icon {
+    width: 28px;
+    height: 28px;
+    font-size: 26px;
+  }
+  .import-save-mini {
+    height: 40px !important;
+    min-height: 40px !important;
+    padding: 0 12px !important;
+  }
+  .import-exit {
+    width: 40px;
+    height: 40px;
+    min-height: 40px;
+  }
+  .import-nav-title strong { font-size: 18px !important; }
+  .import-nav-title span { max-width: 42vw; }
+  .import-preview-head {
+    align-items: flex-start !important;
+    gap: 8px !important;
+  }
+  .import-preview-head p { display: none; }
+  .import-preview-actions {
+    align-items: flex-end;
+    gap: 6px;
+  }
+  .preview-expand-btn {
+    min-height: 30px;
+    padding: 0 9px;
+  }
+  .import-preview-list {
+    min-height: 300px !important;
+    max-height: 62dvh !important;
+    padding: 10px !important;
+  }
+  .preview-line {
+    grid-template-columns: 44px minmax(0, 1fr);
+    gap: 7px;
+  }
+  .import-screen-modal.preview-expanded .import-preview-card {
+    width: calc(100% - 16px);
+    top: max(8px, env(safe-area-inset-top));
+    bottom: max(76px, env(safe-area-inset-bottom));
+    border-radius: 24px !important;
+  }
+}
+@media (max-width: 390px) {
+  .import-nav-actions { gap: 6px; }
+  .import-save-mini { padding: 0 10px !important; }
+  .import-exit { width: 38px; }
+  .import-nav-title span { display: none !important; }
+}
+
+
+
+/* ===== v7：点击反馈优化，去除按钮点击后的蓝色方框 ===== */
+* {
+  -webkit-tap-highlight-color: transparent !important;
+}
+button,
+[role="button"],
+.tab,
+.collapse-toggle,
+.photo-btn,
+.photo-view-btn,
+.import-nav-btn,
+.import-exit,
+.import-save-mini,
+.preview-expand-btn,
+.import-bottom button,
+.import-delete-one,
+.import-tab {
+  outline: none !important;
+  -webkit-tap-highlight-color: transparent !important;
+  touch-action: manipulation;
+  -webkit-user-select: none;
+  user-select: none;
+}
+button:focus,
+button:focus-visible,
+[role="button"]:focus,
+[role="button"]:focus-visible,
+.tab:focus,
+.tab:focus-visible,
+.collapse-toggle:focus,
+.collapse-toggle:focus-visible,
+.photo-btn:focus,
+.photo-btn:focus-visible,
+.photo-view-btn:focus,
+.photo-view-btn:focus-visible,
+.import-nav-btn:focus,
+.import-nav-btn:focus-visible,
+.import-exit:focus,
+.import-exit:focus-visible,
+.import-save-mini:focus,
+.import-save-mini:focus-visible,
+.preview-expand-btn:focus,
+.preview-expand-btn:focus-visible,
+.import-bottom button:focus,
+.import-bottom button:focus-visible,
+.import-tab:focus,
+.import-tab:focus-visible {
+  outline: none !important;
+}
+button::-moz-focus-inner {
+  border: 0 !important;
+}
+button:active,
+[role="button"]:active,
+.tab:active,
+.collapse-toggle:active,
+.photo-btn:active,
+.photo-view-btn:active,
+.import-nav-btn:active,
+.import-exit:active,
+.import-save-mini:active,
+.preview-expand-btn:active,
+.import-bottom button:active,
+.import-tab:active {
+  transform: translateY(1px) scale(.985);
+  filter: brightness(.985);
+}
+.collapse-toggle:active,
+.import-exit:active {
+  transform: translateY(1px) scale(.94) !important;
+}
+.import-back:active,
+.import-save-mini:active,
+.preview-expand-btn:active,
+.import-bottom button:active {
+  transform: translateY(1px) scale(.975) !important;
+}
+@media (hover: none) {
+  button:hover,
+  [role="button"]:hover,
+  .tab:hover,
+  .collapse-toggle:hover,
+  .photo-btn:hover,
+  .photo-view-btn:hover,
+  .import-nav-btn:hover,
+  .import-exit:hover,
+  .import-save-mini:hover,
+  .preview-expand-btn:hover,
+  .import-bottom button:hover,
+  .import-tab:hover {
+    outline: none !important;
+  }
+}
+
+
+
+/* ===== v9：资产盘点入口按钮高级化 ===== */
+.toolbar-pro {
+  display: grid;
+  grid-template-columns: minmax(250px, 1fr) auto;
+  gap: 10px;
+  align-items: stretch;
+  margin-top: 10px;
+  color: var(--muted);
+}
+.toolbar-pro .summary-stat {
+  min-height: 42px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 18px;
+  font-size: 13px;
+  font-weight: 950;
+  letter-spacing: -.1px;
+  color: #1e293b;
+  background:
+    linear-gradient(135deg, rgba(255,255,255,.92), rgba(239,246,255,.86)),
+    linear-gradient(135deg, rgba(37,99,235,.10), rgba(20,184,166,.10));
+  border: 1px solid rgba(191,219,254,.72);
+  box-shadow: 0 10px 22px rgba(37,99,235,.08), inset 0 1px 0 rgba(255,255,255,.96);
+}
+.tabs-pro {
+  margin-left: 0;
+  align-self: stretch;
+  display: inline-grid;
+  grid-auto-flow: column;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 18px;
+  background: rgba(241,245,249,.86);
+  border: 1px solid rgba(226,232,240,.92);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.94);
+}
+.tabs-pro .tab {
+  min-height: 34px;
+  min-width: 72px;
+  border-radius: 14px;
+  background: transparent;
+  color: #64748b;
+  border: 0;
+  box-shadow: none;
+  font-weight: 950;
+}
+.tabs-pro .tab.active {
+  color: #0f172a;
+  background: rgba(255,255,255,.96);
+  box-shadow: 0 8px 18px rgba(15,23,42,.08), inset 0 1px 0 rgba(255,255,255,.96);
+}
+.entry-actions {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 9px;
+}
+.entry-card {
+  position: relative;
+  min-width: 0;
+  min-height: 64px;
+  padding: 10px 11px;
+  border-radius: 20px;
+  display: grid;
+  grid-template-columns: 38px minmax(0, 1fr);
+  align-items: center;
+  gap: 9px;
+  text-align: left;
+  overflow: hidden;
+  color: #1e293b;
+  background:
+    linear-gradient(145deg, rgba(255,255,255,.96), rgba(248,250,252,.86));
+  border: 1px solid rgba(226,232,240,.92);
+  box-shadow: 0 12px 26px rgba(15,23,42,.065), inset 0 1px 0 rgba(255,255,255,.96);
+  transform: translateZ(0);
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+  touch-action: manipulation;
+}
+.entry-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 12% 12%, rgba(255,255,255,.92), transparent 30%),
+    linear-gradient(135deg, rgba(37,99,235,.055), transparent 44%, rgba(20,184,166,.055));
+  opacity: .88;
+}
+.entry-card > * { position: relative; z-index: 1; }
+.entry-card:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 16px 34px rgba(15,23,42,.09), inset 0 1px 0 rgba(255,255,255,.98);
+}
+.entry-card:active {
+  transform: translateY(1px) scale(.985);
+  filter: saturate(1.03) brightness(.99);
+  box-shadow: 0 7px 16px rgba(15,23,42,.07), inset 0 1px 0 rgba(255,255,255,.92);
+}
+.entry-card:focus,
+.entry-card:focus-visible,
+.tabs-pro .tab:focus,
+.tabs-pro .tab:focus-visible {
+  outline: none;
+  box-shadow: 0 12px 26px rgba(15,23,42,.075), 0 0 0 1px rgba(148,163,184,.26), inset 0 1px 0 rgba(255,255,255,.96);
+}
+.entry-icon {
+  width: 38px;
+  height: 38px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 15px;
+  font-size: 20px;
+  line-height: 1;
+  font-weight: 950;
+  color: #1d4ed8;
+  background: linear-gradient(145deg, rgba(239,246,255,.98), rgba(255,255,255,.86));
+  border: 1px solid rgba(191,219,254,.72);
+  box-shadow: 0 8px 16px rgba(37,99,235,.10), inset 0 1px 0 rgba(255,255,255,.96);
+}
+.entry-text {
+  min-width: 0;
+  display: grid;
+  gap: 3px;
+}
+.entry-text b {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 14px;
+  line-height: 1.12;
+  font-weight: 950;
+  letter-spacing: -.15px;
+}
+.entry-text small {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: #64748b;
+  font-size: 11px;
+  line-height: 1.15;
+  font-weight: 800;
+}
+.entry-import {
+  border-color: rgba(37,99,235,.24);
+  background: linear-gradient(145deg, rgba(239,246,255,.98), rgba(255,255,255,.90));
+}
+.entry-import .entry-icon { color: #1d4ed8; background: linear-gradient(145deg, #dbeafe, #ffffff); }
+.entry-batch .entry-icon { color: #7c3aed; background: linear-gradient(145deg, #ede9fe, #ffffff); border-color: rgba(196,181,253,.72); }
+.entry-download {
+  color: #ffffff;
+  border-color: rgba(37,99,235,.28);
+  background: linear-gradient(135deg, #2563eb, #1d4ed8 52%, #155e75);
+  box-shadow: 0 16px 34px rgba(37,99,235,.20), inset 0 1px 0 rgba(255,255,255,.22);
+}
+.entry-download::after {
+  background:
+    radial-gradient(circle at 12% 12%, rgba(255,255,255,.24), transparent 30%),
+    linear-gradient(135deg, rgba(255,255,255,.08), transparent 56%);
+}
+.entry-download .entry-icon {
+  color: #ffffff;
+  background: rgba(255,255,255,.16);
+  border-color: rgba(255,255,255,.26);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.22);
+}
+.entry-download .entry-text small,
+.entry-download .entry-text b { color: #ffffff; }
+.entry-download .entry-text small { opacity: .82; }
+.entry-clear {
+  color: #9f1239;
+  border-color: rgba(244,63,94,.20);
+  background: linear-gradient(145deg, rgba(255,241,242,.96), rgba(255,255,255,.90));
+}
+.entry-clear .entry-icon { color: #be123c; background: linear-gradient(145deg, #ffe4e6, #ffffff); border-color: rgba(254,202,202,.82); }
+.entry-reset .entry-icon { color: #475569; background: linear-gradient(145deg, #f1f5f9, #ffffff); border-color: rgba(203,213,225,.88); }
+.entry-card.primary:not(.entry-download) {
+  color: #fff;
+  border-color: rgba(37,99,235,.28);
+  background: linear-gradient(135deg, #2563eb, #1d4ed8);
+  box-shadow: 0 16px 34px rgba(37,99,235,.20), inset 0 1px 0 rgba(255,255,255,.22);
+}
+.entry-card.primary:not(.entry-download) .entry-icon {
+  color: #fff;
+  background: rgba(255,255,255,.16);
+  border-color: rgba(255,255,255,.28);
+}
+.entry-card.primary:not(.entry-download) .entry-text b,
+.entry-card.primary:not(.entry-download) .entry-text small { color: #fff; }
+.entry-card.primary:not(.entry-download) .entry-text small { opacity: .82; }
+.entry-card:disabled {
+  cursor: wait;
+  opacity: .76;
+  transform: none !important;
+  filter: grayscale(.05);
+}
+.batch-panel.show {
+  margin-top: 9px;
+  border-radius: 20px;
+  border: 1px solid rgba(191,219,254,.74);
+  background: linear-gradient(135deg, rgba(248,251,255,.94), rgba(240,253,250,.70));
+  box-shadow: 0 12px 28px rgba(15,23,42,.06), inset 0 1px 0 rgba(255,255,255,.92);
+}
+@media (max-width: 900px) {
+  .entry-actions { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .entry-card { min-height: 62px; }
+}
+@media (max-width: 760px) {
+  .toolbar-pro {
+    grid-template-columns: 1fr;
+    gap: 8px;
+    margin-top: 8px;
+  }
+  .toolbar-pro .summary-stat {
+    order: 0;
+    width: 100%;
+    min-height: 40px;
+    font-size: 12.5px;
+    border-radius: 16px;
+  }
+  .tabs-pro {
+    order: 1;
+    width: 100%;
+  }
+  .tabs-pro .tab { min-width: 0; min-height: 36px; }
+  .entry-actions {
+    order: 2;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .entry-card {
+    min-height: 60px;
+    grid-template-columns: 36px minmax(0, 1fr);
+    gap: 8px;
+    padding: 9px 10px;
+    border-radius: 18px;
+  }
+  .entry-icon {
+    width: 36px;
+    height: 36px;
+    border-radius: 14px;
+    font-size: 18px;
+  }
+  .entry-text b { font-size: 13.5px; }
+  .entry-text small { font-size: 10.5px; }
+  #importAssetsBtn { grid-column: 1 / -1; }
+  #importAssetsBtn .entry-text b { font-size: 14.5px; }
+}
+@media (max-width: 370px) {
+  .entry-card {
+    grid-template-columns: 32px minmax(0, 1fr);
+    min-height: 56px;
+    padding: 8px;
+    gap: 7px;
+  }
+  .entry-icon { width: 32px; height: 32px; border-radius: 12px; font-size: 16px; }
+  .entry-text small { display: none; }
+}
+
+
+/* ===== v10：搜索入口减法优化｜更短、更轻、更高级 ===== */
+.header {
+  padding: 8px 9px 9px;
+  border-radius: 18px;
+}
+.title { margin-bottom: 5px; }
+.title-main h1 {
+  font-size: 18px;
+  letter-spacing: -.25px;
+}
+.badge {
+  padding: 4px 8px;
+  font-size: 11px;
+  box-shadow: 0 6px 14px rgba(37,99,235,.16);
+}
+.collapse-toggle {
+  width: 31px;
+  height: 31px;
+  min-height: 31px;
+  border-radius: 12px;
+}
+.collapse-svg {
+  width: 18px;
+  height: 18px;
+}
+.search-row {
+  grid-template-columns: minmax(0, 1fr) 72px 50px;
+  gap: 6px;
+  align-items: center;
+}
+#q {
+  min-height: 34px;
+  height: 34px;
+  border-radius: 12px;
+  padding: 0 11px;
+  font-size: 13px;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.9);
+}
+#q::placeholder { font-size: 12px; }
+#locateBtn,
+#clearBtn {
+  min-height: 34px;
+  height: 34px;
+  border-radius: 12px;
+  padding: 0 8px;
+  font-size: 12px;
+  font-weight: 900;
+}
+.toolbar-pro {
+  grid-template-columns: minmax(150px, .9fr) auto;
+  gap: 7px;
+  margin-top: 7px;
+}
+.toolbar-pro .summary-stat {
+  min-height: 34px;
+  border-radius: 14px;
+  font-size: 12px;
+  padding: 0 9px;
+}
+.tabs-pro {
+  gap: 3px;
+  padding: 3px;
+  border-radius: 14px;
+}
+.tabs-pro .tab {
+  min-height: 28px;
+  min-width: 60px;
+  border-radius: 11px;
+  padding: 0 8px;
+  font-size: 12px;
+}
+.entry-actions {
+  gap: 6px;
+}
+.entry-card {
+  min-height: 48px;
+  padding: 7px 8px;
+  border-radius: 16px;
+  grid-template-columns: 30px minmax(0, 1fr);
+  gap: 7px;
+  box-shadow: 0 9px 20px rgba(15,23,42,.055), inset 0 1px 0 rgba(255,255,255,.96);
+}
+.entry-card:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 12px 24px rgba(15,23,42,.075), inset 0 1px 0 rgba(255,255,255,.98);
+}
+.entry-card:active {
+  transform: translateY(1px) scale(.988);
+  box-shadow: 0 6px 14px rgba(15,23,42,.065), inset 0 1px 0 rgba(255,255,255,.92);
+}
+.entry-icon {
+  width: 30px;
+  height: 30px;
+  border-radius: 12px;
+  font-size: 16px;
+  box-shadow: 0 6px 12px rgba(37,99,235,.08), inset 0 1px 0 rgba(255,255,255,.96);
+}
+.entry-text { gap: 1px; }
+.entry-text b {
+  font-size: 12.8px;
+  line-height: 1.12;
+}
+.entry-text small {
+  font-size: 9.8px;
+  line-height: 1.1;
+  opacity: .9;
+}
+.entry-download,
+.entry-card.primary:not(.entry-download) {
+  box-shadow: 0 11px 24px rgba(37,99,235,.16), inset 0 1px 0 rgba(255,255,255,.22);
+}
+.batch-panel.show {
+  margin-top: 7px;
+  border-radius: 16px;
+  padding: 6px;
+}
+.batch-panel button {
+  min-height: 32px;
+  border-radius: 12px;
+  font-size: 12px;
+}
+@media (max-width: 900px) {
+  .entry-actions { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .entry-card {
+    grid-template-columns: 1fr;
+    justify-items: center;
+    text-align: center;
+    min-height: 54px;
+    gap: 4px;
+    padding: 7px 5px;
+  }
+  .entry-icon { width: 28px; height: 28px; border-radius: 11px; font-size: 15px; }
+  .entry-text b { font-size: 12px; }
+  .entry-text small { display: none; }
+}
+@media (max-width: 760px) {
+  .app { padding-top: 6px; }
+  .header {
+    padding: 8px;
+    border-radius: 16px;
+  }
+  .title { margin-bottom: 5px; }
+  .title-main h1 {
+    font-size: clamp(17px, 4.7vw, 20px);
+    letter-spacing: -.35px;
+  }
+  .collapse-toggle {
+    width: 29px;
+    height: 29px;
+    min-height: 29px;
+    border-radius: 11px;
+  }
+  .badge {
+    max-width: 78px;
+    padding: 3px 7px;
+    font-size: 10.5px;
+  }
+  .search-row {
+    grid-template-columns: minmax(0, 1fr) 62px;
+    gap: 6px;
+  }
+  #q {
+    min-height: 34px;
+    height: 34px;
+    border-radius: 12px;
+    padding-left: 11px;
+    font-size: 13px;
+  }
+  #locateBtn {
+    min-width: 0;
+    min-height: 34px;
+    height: 34px;
+    padding: 0 8px;
+    font-size: 12px;
+  }
+  #clearBtn { display: none; }
+  .toolbar-pro {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 6px;
+    margin-top: 6px;
+    align-items: center;
+  }
+  .toolbar-pro .summary-stat {
+    width: auto;
+    min-height: 31px;
+    height: 31px;
+    border-radius: 13px;
+    font-size: 11px;
+    padding: 0 8px;
+    justify-content: flex-start;
+  }
+  .tabs-pro {
+    width: auto;
+    min-width: 128px;
+    padding: 2px;
+    border-radius: 13px;
+  }
+  .tabs-pro .tab {
+    min-height: 27px;
+    padding: 0 6px;
+    font-size: 11px;
+  }
+  .entry-actions {
+    grid-column: 1 / -1;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 5px;
+  }
+  #importAssetsBtn { grid-column: auto; }
+  #importAssetsBtn .entry-text b { font-size: 11.6px; }
+  .entry-card {
+    min-height: 50px;
+    border-radius: 14px;
+    padding: 6px 4px;
+    grid-template-columns: 1fr;
+    gap: 3px;
+    justify-items: center;
+    text-align: center;
+  }
+  .entry-icon {
+    width: 26px;
+    height: 26px;
+    border-radius: 10px;
+    font-size: 14px;
+  }
+  .entry-text b {
+    font-size: 11.4px;
+    line-height: 1.05;
+  }
+  .entry-text small { display: none; }
+}
+@media (max-width: 430px) {
+  .toolbar-pro {
+    grid-template-columns: 1fr;
+  }
+  .toolbar-pro .summary-stat {
+    width: 100%;
+    justify-content: center;
+  }
+  .tabs-pro {
+    width: 100%;
+  }
+  .entry-actions {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .entry-card {
+    min-height: 47px;
+    border-radius: 13px;
+  }
+  .entry-icon {
+    width: 24px;
+    height: 24px;
+    border-radius: 9px;
+    font-size: 13px;
+  }
+  .entry-text b,
+  #importAssetsBtn .entry-text b { font-size: 11.2px; }
+}
+@media (max-width: 360px) {
+  .entry-actions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .entry-card {
+    grid-template-columns: 24px minmax(0, 1fr);
+    justify-items: start;
+    text-align: left;
+    min-height: 42px;
+    padding: 6px 7px;
+  }
+}
+
+
+
+/* ===== v10.1：小屏继续减高度，5个入口一行展示 ===== */
+@media (max-width: 430px) {
+  .toolbar-pro {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+  }
+  .toolbar-pro .summary-stat {
+    width: auto;
+    min-width: 0;
+    justify-content: flex-start;
+    font-size: 10.5px;
+    padding: 0 7px;
+  }
+  .tabs-pro {
+    width: auto;
+    min-width: 126px;
+  }
+  .tabs-pro .tab {
+    min-width: 0;
+    padding: 0 5px;
+    font-size: 10.5px;
+  }
+  .entry-actions {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 5px;
+  }
+  .entry-card {
+    min-height: 45px;
+    border-radius: 12px;
+    padding: 5px 3px;
+  }
+  .entry-icon {
+    width: 23px;
+    height: 23px;
+    border-radius: 9px;
+    font-size: 12.5px;
+  }
+  .entry-text b,
+  #importAssetsBtn .entry-text b {
+    font-size: 10.4px;
+    letter-spacing: -.25px;
+  }
+}
+@media (max-width: 360px) {
+  .entry-actions { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .entry-card {
+    grid-template-columns: 1fr;
+    justify-items: center;
+    text-align: center;
+    min-height: 44px;
+    padding: 5px 2px;
+  }
+  .entry-icon { width: 22px; height: 22px; }
+  .entry-text b,
+  #importAssetsBtn .entry-text b { font-size: 9.8px; }
+}
+
+</style>
+</head>
+<body>
+<div class="app">
+  <section class="header">
+    <div class="title title-pro">
+      <div class="title-main">
+        <h1>资产盘点</h1>
+        <button id="collapseHeaderBtn" class="collapse-toggle" type="button" aria-expanded="true" aria-label="收起顶部面板" title="收起/展开面板"><span class="collapse-icon" aria-hidden="true"><svg class="collapse-svg" viewBox="0 0 24 24" fill="none"><path d="M7 14.5L12 9.5L17 14.5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span></button>
+      </div>
+      <span class="badge" id="totalBadge">共 117 条</span>
+    </div>
+    <div class="search-row">
+      <input id="q" type="search" placeholder="搜序号 / 编号 / 名称" autocomplete="off" />
+      <button class="primary" id="locateBtn">定位</button>
+      <button id="clearBtn">清空</button>
+    </div>
+    <div class="toolbar toolbar-pro">
+      <button class="stat summary-stat" id="visibleStat" type="button">显示 117 条｜未完成 117｜已完成 0</button>
+      <div class="tabs tabs-pro" aria-label="资产筛选">
+        <button class="tab active" data-filter="all">全部</button>
+        <button class="tab" data-filter="todo">未完成</button>
+        <button class="tab" data-filter="done">已完成</button>
+      </div>
+      <div class="entry-actions" aria-label="资产盘点快捷入口">
+        <button id="importAssetsBtn" class="entry-card entry-import" type="button">
+          <span class="entry-icon" aria-hidden="true">＋</span>
+          <span class="entry-text"><b>导入资产</b><small>Excel/拍照/手动</small></span>
+        </button>
+        <button id="batchToggleBtn" class="entry-card entry-batch" type="button">
+          <span class="entry-icon" aria-hidden="true">☑</span>
+          <span class="entry-text"><b>批量编辑</b><small>多选/反选</small></span>
+        </button>
+        <button id="downloadAllPhotosBtn" class="primary entry-card entry-download" type="button">
+          <span class="entry-icon" aria-hidden="true">⇩</span>
+          <span class="entry-text"><b>打包下载</b><small>资产照片</small></span>
+        </button>
+        <button id="clearAllPhotosBtn" class="danger entry-card entry-clear" type="button" title="只清除本机保存的照片，不清除完成记录">
+          <span class="entry-icon" aria-hidden="true">⌫</span>
+          <span class="entry-text"><b>清除照片</b><small>清缓存</small></span>
+        </button>
+        <button id="resetBtn" class="entry-card entry-reset" type="button" title="清除本机保存的完成记录">
+          <span class="entry-icon" aria-hidden="true">↺</span>
+          <span class="entry-text"><b>重置记录</b><small>恢复状态</small></span>
+        </button>
+      </div>
+    </div>
+    <div class="batch-panel" id="batchPanel">
+      <button id="selectVisibleBtn">全选当前显示</button>
+      <button id="invertSelectionBtn">反选当前显示</button>
+      <button id="clearSelectionBtn">取消选择</button>
+      <button class="primary" id="markDoneBtn">选中标记完成</button>
+      <button class="warning" id="markTodoBtn">选中取消完成</button>
+      <span class="batch-stat" id="selectedStat">已选：0 条</span>
+    </div>
+  </section>
+
+  <section class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th class="batch-col">选择</th>
+          <th class="col-serial">序号</th>
+          <th class="col-no">资产编号</th>
+          <th class="col-name">资产名称</th>
+          <th class="col-location">存放地点</th>
+          <th class="col-user">使用人</th>
+          <th class="col-photo">拍照</th>
+        </tr>
+      </thead>
+      <tbody id="tbody"></tbody>
+    </table>
+    <div id="empty" class="empty">没有找到匹配的资产</div>
+  </section>
+</div>
+<div id="toast" class="toast"></div>
+
+
+
+<div id="assetEditorModal" class="modal import-screen-modal" role="dialog" aria-modal="true" aria-label="导入资产独立界面">
+  <div class="import-page">
+    <header class="import-nav import-nav-pro">
+      <button id="closeAssetEditorBtn" class="import-nav-btn import-back" type="button" aria-label="返回资产列表">
+        <span class="nav-btn-icon">‹</span><span class="nav-btn-text">返回</span>
+      </button>
+      <div class="import-nav-title">
+        <strong>导入资产</strong>
+        <span>支持复制粘贴、Excel 表格、拍照识别，导入前可先预览检查。</span>
+      </div>
+      <div class="import-nav-actions">
+        <button id="appendAssetsTopBtn" class="import-save-mini" type="button"><span>✓</span>保存</button>
+        <button id="exitImportBtn" class="import-exit" type="button" aria-label="退出导入界面"><span>×</span></button>
+      </div>
+    </header>
+
+    <main class="import-content">
+      <section class="import-hero">
+        <h2>把资产表快速导入到盘点清单</h2>
+        <p>推荐字段顺序：序号、资产编号、资产名称、存放地点、使用人。至少需要前三项，地点和使用人不填时会自动使用默认信息。</p>
+        <div class="import-tips">
+          <div class="import-tip"><b>① 粘贴表格</b><span>从 Excel 复制多行，直接粘贴后识别。</span></div>
+          <div class="import-tip"><b>② 上传 Excel</b><span>支持 .xlsx / .xls / .csv，自动读取首张表。</span></div>
+          <div class="import-tip"><b>③ 拍照识别</b><span>拍资产表照片，识别后可手动校正。</span></div>
+        </div>
+      </section>
+
+      <div class="import-mode-grid" role="tablist" aria-label="导入方式">
+        <button class="import-mode-card active" data-import-tab="paste" type="button"><span class="mode-icon">✦</span><span class="mode-title">粘贴导入</span></button>
+        <button class="import-mode-card" data-import-tab="excel" type="button"><span class="mode-icon">▦</span><span class="mode-title">Excel上传</span></button>
+        <button class="import-mode-card" data-import-tab="photo" type="button"><span class="mode-icon">⌁</span><span class="mode-title">拍照上传</span></button>
+        <button class="import-mode-card" data-import-tab="manage" type="button"><span class="mode-icon">☷</span><span class="mode-title">已导入</span></button>
+      </div>
+
+      <section id="importPanePaste" class="import-pane active">
+        <div class="pane-head">
+          <div>
+            <h3>复制 / 粘贴资产表</h3>
+            <p>从 Excel 选中多行复制，粘贴到下面即可。支持 Tab、逗号、多个空格分隔。</p>
+          </div>
+          <div class="pane-tools">
+            <button id="fillSampleBtn" type="button">填入示例</button>
+            <button id="clearImportTextBtn" type="button">清空输入</button>
+          </div>
+        </div>
+        <textarea id="assetImportText" class="editor-textarea import-textarea" placeholder="示例：
+118	20260600001	新能源汽车实训台	紫云校区实训楼左迎春大师工作室	左迎春"></textarea>
+        <div class="import-format-row" aria-hidden="true">
+          <span class="format-chip">序号</span>
+          <span class="format-chip">资产编号</span>
+          <span class="format-chip">资产名称</span>
+          <span class="format-chip">存放地点</span>
+          <span class="format-chip">使用人</span>
+        </div>
+      </section>
+
+      <section id="importPaneExcel" class="import-pane">
+        <div class="pane-head">
+          <div>
+            <h3>上传 Excel 表格</h3>
+            <p>选择资产 Excel 文件后，会自动识别列名并生成预览；没有列名时默认按前五列读取。</p>
+          </div>
+          <div class="pane-tools">
+            <button id="downloadTemplateBtn" type="button">下载模板</button>
+          </div>
+        </div>
+        <div id="excelDropzone" class="import-dropzone">
+          <div>
+            <div class="import-drop-icon">▦</div>
+            <h3>点击选择 Excel，或拖拽文件到这里</h3>
+            <p>支持 .xlsx、.xls、.csv。建议第一行使用：序号、资产编号、资产名称、存放地点、使用人。</p>
+            <div class="import-file-actions">
+              <button id="chooseExcelBtn" class="primary" type="button">选择 Excel 表格</button>
+              <button id="copyTemplateBtn" type="button">复制模板表头</button>
+            </div>
+            <div id="excelFileName" class="import-file-name">还没有选择文件</div>
+          </div>
+        </div>
+        <input id="excelInput" class="hidden-file" type="file" accept=".xlsx,.xls,.csv,.txt,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,text/csv" />
+      </section>
+
+      <section id="importPanePhoto" class="import-pane">
+        <div class="pane-head">
+          <div>
+            <h3>拍照上传资产表</h3>
+            <p>适合临时纸质表、截图、照片。识别后会放入粘贴框，导入前可以继续手动修改。</p>
+          </div>
+        </div>
+        <div class="import-photo-grid">
+          <div class="import-photo-card">
+            <h3>拍一张资产表照片</h3>
+            <p>尽量正对表格、光线充足、不要倾斜。图片越清楚，识别越准确。</p>
+            <div class="import-ocr-actions">
+              <button id="chooseAssetPhotoBtn" class="primary" type="button">拍照 / 上传图片</button>
+              <button id="runPhotoOcrBtn" type="button">开始识别</button>
+            </div>
+            <div id="ocrStatus" class="import-ocr-status">还没有上传图片</div>
+          </div>
+          <div id="ocrPreviewBox" class="ocr-preview-box">
+            <div class="ocr-preview-empty">图片预览区</div>
+            <img id="ocrPhotoPreview" alt="资产表照片预览" />
+          </div>
+        </div>
+        <input id="assetPhotoOcrInput" class="hidden-file" type="file" accept="image/*" capture="environment" />
+      </section>
+
+      <section id="importPaneManage" class="import-pane">
+        <div class="pane-head">
+          <div>
+            <h3>管理已导入资产</h3>
+            <p>这里显示你后来导入的资产，不会包含系统内置的 117 条原始资产。</p>
+          </div>
+          <div class="import-manage-actions">
+            <button id="exportCustomAssetsBtn" type="button">导出已导入</button>
+            <button id="clearCustomAssetsBtn" class="danger" type="button">清空导入资产</button>
+          </div>
+        </div>
+        <div class="import-current-card">
+          <div id="currentImportedStat" class="import-preview-stat">已导入 0 条</div>
+          <div id="currentImportedList" class="import-current-list"></div>
+        </div>
+      </section>
+
+      <section class="import-preview-card">
+        <div class="import-preview-head">
+          <div>
+            <h3>识别预览</h3>
+            <p>自动识别后的资产会在这里完整显示，确认无误后再保存导入。</p>
+          </div>
+          <div class="import-preview-actions">
+            <span id="importPreviewStat" class="import-preview-stat">待识别</span>
+            <button id="expandPreviewBtn" class="preview-expand-btn" type="button">展开预览</button>
+          </div>
+        </div>
+        <div id="importPreviewList" class="import-preview-list">
+          <div class="import-empty">粘贴表格、上传 Excel 或拍照识别后，这里会显示即将导入的资产。</div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="import-bottom">
+      <button id="appendAssetsBtn" class="primary" type="button">追加 / 更新导入</button>
+      <button id="replaceCustomAssetsBtn" type="button">覆盖导入资产</button>
+    </footer>
+  </div>
+</div>
+
+<input id="photoInput" class="hidden-file" type="file" accept="image/*" capture="environment" />
+<div id="photoModal" class="modal photo-modal" role="dialog" aria-modal="true" aria-label="资产照片预览">
+  <div class="modal-card photo-viewer-card photo-viewer-clean">
+    <button id="closePhotoBtn" class="photo-close-float" type="button" aria-label="关闭">×</button>
+    <div class="photo-preview-shell">
+      <img id="photoPreview" class="photo-preview" alt="资产照片预览" />
+    </div>
+    <div class="photo-viewer-actions">
+      <button id="downloadPhotoBtn" class="viewer-action primary-action" type="button"><span>↓</span>下载</button>
+      <button id="retakePhotoBtn" class="viewer-action retake-action" type="button"><span>↻</span>重拍</button>
+      <button id="deletePhotoBtn" class="viewer-action delete-action" type="button"><span>⌫</span>删除</button>
+    </div>
+    <div class="photo-hidden-meta" aria-hidden="true">
+      <div id="photoModalTitle">照片预览</div>
+      <div id="photoModalSubtitle"></div>
+      <div id="photoMetaText" class="photo-meta photo-meta-grid"></div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+<script>
+const DATA = [
+  {
+    "serial": "9",
+    "assetNo": "20121100004",
+    "name": "平衡机",
+    "location": "(001000332) 紫云校区实训楼左迎春大师工作室",
+    "user": "(20061612) 左迎春"
+  },
+  {
+    "serial": "10",
+    "assetNo": "20121100005",
+    "name": "扒胎机",
+    "location": "(001000332) 紫云校区实训楼左迎春大师工作室",
+    "user": "(20061612) 左迎春"
+  },
+  {
+    "serial": "43",
+    "assetNo": "20150200001",
+    "name": "格力空调KFR-120LW",
+    "location": "(001000332) 紫云校区实训楼左迎春大师工作室",
+    "user": "(20061612) 左迎春"
+  },
+  {
+    "serial": "49",
+    "assetNo": "20191100001",
+    "name": "4吨加宽电动龙门举升机",
+    "location": "(001000332) 紫云校区实训楼左迎春大师工作室",
+    "user": "(20061612) 左迎春"
+  },
+  {
+    "serial": "50",
+    "assetNo": "20191100002",
+    "name": "4吨加宽电动龙门举升机",
+    "location": "(001000332) 紫云校区实训楼左迎春大师工作室",
+    "user": "(20061612) 左迎春"
+  },
+  {
+    "serial": "51",
+    "assetNo": "20191200002",
+    "name": "钢制方凳",
+    "location": "(001000332) 紫云校区实训楼左迎春大师工作室",
+    "user": "(20061612) 左迎春"
+  },
+  {
+    "serial": "52",
+    "assetNo": "20191200003",
+    "name": "钢制方凳",
+    "location": "(001000332) 紫云校区实训楼左迎春大师工作室",
+    "user": "(20061612) 左迎春"
+  },
+  {
+    "serial": "53",
+    "assetNo": "20191200004",
+    "name": "钢制方凳",
+    "location": "(001000332) 紫云校区实训楼左迎春大师工作室",
+    "user": "(20061612) 左迎春"
+  },
+  {
+    "serial": "54",
+    "assetNo": "20191200005",
+    "name": "钢制方凳",
+    "location": "(001000332) 紫云校区实训楼左迎春大师工作室",
+    "user": "(20061612) 左迎春"
+  },
+  {
+    "serial": "55",
+    "assetNo": "20191200006",
+    "name": "钢制方凳",
+    "location": "(001000332) 紫云校区实训楼左迎春大师工作室",
+    "user": "(20061612) 左迎春"
+  },
+  {
+    "serial": "56",
+    "assetNo": "20191200007",
+    "name": "钢制方凳",
+    "location": "(001000332) 紫云校区实训楼左迎春大师工作室",
+    "user": "(20061612) 左迎春"
+  },
+  {
+    "serial": "57",
+    "assetNo": "20191200008",
+    "name": "钢制方凳",
+    "location": "(001000332) 紫云校区实训楼左迎春大师工作室",
+    "user": "(20061612) 左迎春"
+  },
+  {
+    "serial": "58",
+    "assetNo": "20191200009",
+    "name": "钢制方凳",
+    "location": "(001000332) 紫云校区实训楼左迎春大师工作室",
+    "user": "(20061612) 左迎春"
+  },
+  {
+    "serial": "59",
+    "assetNo": "20191200010",
+    "name": "钢制方凳",
+    "location": "(001000332) 紫云校区实训楼左迎春大师工作室",
+    "user": "(20061612) 左迎春"
+  },
+  {
+    "serial": "60",
+    "assetNo": "20191200011",
+    "name": "钢制方凳",
+    "location": "(001000332) 紫云校区实训楼左迎春大师工作室",
+    "user": "(20061612) 左迎春"
+  },
+  {
+    "serial": "61",
+    "assetNo": "20191200012",
+    "name": "钢制方凳",
+    "location": "(001000332) 紫云校区实训楼左迎春大师工作室",
+    "user": "(20061612) 左迎春"
+  },
+  {
+    "serial": "62",
+    "assetNo": "20191200013",
+    "name": "钢制方凳",
+    "location": "(001000332) 紫云校区实训楼左迎春大师工作室",
+    "user": "(20061612) 左迎春"
+  },
+  {
+    "serial": "63",
+    "assetNo": "20191200014",
+    "name": "钢制方凳",
+    "location": "(001000332) 紫云校区实训楼左迎春大师工作室",
+    "user": "(20061612) 左迎春"
+  },
+  {
+    "serial": "64",
+    "assetNo": "20191200015",
+    "name": "钢制方凳",
+    "location": "(001000332) 紫云校区实训楼左迎春大师工作室",
+    "user": "(20061612) 左迎春"
+  },
+  {
+    "serial": "65",
+    "assetNo": "20191200016",
+    "name": "钢制方凳",
+    "location": "(001000332) 紫云校区实训楼左迎春大师工作室",
+    "user": "(20061612) 左迎春"
+  },
+  {
+    "serial": "66",
+    "assetNo": "20191200017",
+    "name": "钢制方凳",
+    "location": "(001000332) 紫云校区实训楼左迎春大师工作室",
+    "user": "(20061612) 左迎春"
+  },
+  {
+    "serial": "67",
+    "assetNo": "20191200018",
+    "name": "钢制方凳",
+    "location": "(001000332) 紫云校区实训楼左迎春大师工作室",
+    "user": "(20061612) 左迎春"
+  },
+  {
+    "serial": "68",
+    "assetNo": "20191200019",
+    "name": "钢制方凳",
+    "location": "(001000332) 紫云校区实训楼左迎春大师工作室",
+    "user": "(20061612) 左迎春"
+  },
+  {
+    "serial": "69",
+    "assetNo": "20191200020",
+    "name": "钢制方凳",
+    "location": "(001000332) 紫云校区实训楼左迎春大师工作室",
+    "user": "(20061612) 左迎春"
+  },
+  {
+    "serial": "70",
+    "assetNo": "20191200021",
+    "name": "钢制方凳",
+    "location": "(001000332) 紫云校区实训楼左迎春大师工作室",
+    "user": "(20061612) 左迎春"
+  },
+  {
+    "serial": "71",
+    "assetNo": "20191200022",
+    "name": "钢制方凳",
+    "location": "(001000332) 紫云校区实训楼左迎春大师工作室",
+    "user": "(20061612) 左迎春"
+  },
+  {
+    "serial": "72",
+    "assetNo": "20191200023",
+    "name": "钢制方凳",
+    "location": "(001000332) 紫云校区实训楼左迎春大师工作室",
+    "user": "(20061612) 左迎春"
+  },
+  {
+    "serial": "73",
+    "assetNo": "20191200024",
+    "name": "钢制方凳",
+    "location": "(001000332) 紫云校区实训楼左迎春大师工作室",
+    "user": "(20061612) 左迎春"
+  },
+  {
+    "serial": "74",
+    "assetNo": "20191200025",
+    "name": "钢制方凳",
+    "location": "(001000332) 紫云校区实训楼左迎春大师工作室",
+    "user": "(20061612) 左迎春"
+  },
+  {
+    "serial": "75",
+    "assetNo": "20191200026",
+    "name": "钢制方凳",
+    "location": "(001000332) 紫云校区实训楼左迎春大师工作室",
+    "user": "(20061612) 左迎春"
+  },
+  {
+    "serial": "76",
+    "assetNo": "20191200027",
+    "name": "钢制方凳",
+    "location": "(001000332) 紫云校区实训楼左迎春大师工作室",
+    "user": "(20061612) 左迎春"
+  },
+  {
+    "serial": "77",
+    "assetNo": "20191200028",
+    "name": "钢制方凳",
+    "location": "(001000332) 紫云校区实训楼左迎春大师工作室",
+    "user": "(20061612) 左迎春"
+  },
+  {
+    "serial": "78",
+    "assetNo": "20191200029",
+    "name": "钢制方凳",
+    "location": "(001000332) 紫云校区实训楼左迎春大师工作室",
+    "user": "(20061612) 左迎春"
+  },
+  {
+    "serial": "79",
+    "assetNo": "20191200030",
+    "name": "钢制方凳",
+    "location": "(001000332) 紫云校区实训楼左迎春大师工作室",
+    "user": "(20061612) 左迎春"
+  },
+  {
+    "serial": "80",
+    "assetNo": "20191200031",
+    "name": "钢制方凳",
+    "location": "(001000332) 紫云校区实训楼左迎春大师工作室",
+    "user": "(20061612) 左迎春"
+  },
+  {
+    "serial": "81",
+    "assetNo": "20191200032",
+    "name": "钢制方凳",
+    "location": "(001000332) 紫云校区实训楼左迎春大师工作室",
+    "user": "(20061612) 左迎春"
+  },
+  {
+    "serial": "82",
+    "assetNo": "20191200033",
+    "name": "钢制方凳",
+    "location": "(001000332) 紫云校区实训楼左迎春大师工作室",
+    "user": "(20061612) 左迎春"
+  },
+  {
+    "serial": "83",
+    "assetNo": "20191200034",
+    "name": "钢制方凳",
+    "location": "(001000332) 紫云校区实训楼左迎春大师工作室",
+    "user": "(20061612) 左迎春"
+  },
+  {
+    "serial": "84",
+    "assetNo": "20191200035",
+    "name": "钢制方凳",
+    "location": "(001000332) 紫云校区实训楼左迎春大师工作室",
+    "user": "(20061612) 左迎春"
+  },
+  {
+    "serial": "85",
+    "assetNo": "20191200036",
+    "name": "钢制方凳",
+    "location": "(001000332) 紫云校区实训楼左迎春大师工作室",
+    "user": "(20061612) 左迎春"
+  },
+  {
+    "serial": "86",
+    "assetNo": "20191200037",
+    "name": "钢制方凳",
+    "location": "(001000332) 紫云校区实训楼左迎春大师工作室",
+    "user": "(20061612) 左迎春"
+  },
+  {
+    "serial": "87",
+    "assetNo": "20191200038",
+    "name": "钢制方凳",
+    "location": "(001000332) 紫云校区实训楼左迎春大师工作室",
+    "user": "(20061612) 左迎春"
+  },
+  {
+    "serial": "88",
+    "assetNo": "20191200039",
+    "name": "钢制方凳",
+    "location": "(001000332) 紫云校区实训楼左迎春大师工作室",
+    "user": "(20061612) 左迎春"
+  },
+  {
+    "serial": "89",
+    "assetNo": "20191200040",
+    "name": "钢制方凳",
+    "location": "(001000332) 紫云校区实训楼左迎春大师工作室",
+    "user": "(20061612) 左迎春"
+  },
+  {
+    "serial": "90",
+    "assetNo": "20191200041",
+    "name": "钢制方凳",
+    "location": "(001000332) 紫云校区实训楼左迎春大师工作室",
+    "user": "(20061612) 左迎春"
+  },
+  {
+    "serial": "91",
+    "assetNo": "20191200042",
+    "name": "钢制方凳",
+    "location": "(001000332) 紫云校区实训楼左迎春大师工作室",
+    "user": "(20061612) 左迎春"
+  },
+  {
+    "serial": "92",
+    "assetNo": "20191200043",
+    "name": "钢制方凳",
+    "location": "(001000332) 紫云校区实训楼左迎春大师工作室",
+    "user": "(20061612) 左迎春"
+  },
+  {
+    "serial": "93",
+    "assetNo": "20191200044",
+    "name": "钢制方凳",
+    "location": "(001000332) 紫云校区实训楼左迎春大师工作室",
+    "user": "(20061612) 左迎春"
+  },
+  {
+    "serial": "94",
+    "assetNo": "20191200045",
+    "name": "钢制方凳",
+    "location": "(001000332) 紫云校区实训楼左迎春大师工作室",
+    "user": "(20061612) 左迎春"
+  },
+  {
+    "serial": "95",
+    "assetNo": "20191200046",
+    "name": "钢制方凳",
+    "location": "(001000332) 紫云校区实训楼左迎春大师工作室",
+    "user": "(20061612) 左迎春"
+  },
+  {
+    "serial": "96",
+    "assetNo": "20191200047",
+    "name": "钢制方凳",
+    "location": "(001000332) 紫云校区实训楼左迎春大师工作室",
+    "user": "(20061612) 左迎春"
+  },
+  {
+    "serial": "97",
+    "assetNo": "20191200048",
+    "name": "钢制方凳",
+    "location": "(001000332) 紫云校区实训楼左迎春大师工作室",
+    "user": "(20061612) 左迎春"
+  },
+  {
+    "serial": "98",
+    "assetNo": "20191200049",
+    "name": "钢制方凳",
+    "location": "(001000332) 紫云校区实训楼左迎春大师工作室",
+    "user": "(20061612) 左迎春"
+  },
+  {
+    "serial": "99",
+    "assetNo": "20191200050",
+    "name": "钢制方凳",
+    "location": "(001000332) 紫云校区实训楼左迎春大师工作室",
+    "user": "(20061612) 左迎春"
+  },
+  {
+    "serial": "100",
+    "assetNo": "20191200051",
+    "name": "钢制方凳",
+    "location": "(001000332) 紫云校区实训楼左迎春大师工作室",
+    "user": "(20061612) 左迎春"
+  },
+  {
+    "serial": "115",
+    "assetNo": "20191200146",
+    "name": "条桌",
+    "location": "(001000332) 紫云校区实训楼左迎春大师工作室",
+    "user": "(20061612) 左迎春"
+  },
+  {
+    "serial": "116",
+    "assetNo": "20191200147",
+    "name": "条桌",
+    "location": "(001000332) 紫云校区实训楼左迎春大师工作室",
+    "user": "(20061612) 左迎春"
+  },
+  {
+    "serial": "117",
+    "assetNo": "20191200148",
+    "name": "条桌",
+    "location": "(001000332) 紫云校区实训楼左迎春大师工作室",
+    "user": "(20061612) 左迎春"
+  },
+  {
+    "serial": "118",
+    "assetNo": "20191200149",
+    "name": "条桌",
+    "location": "(001000332) 紫云校区实训楼左迎春大师工作室",
+    "user": "(20061612) 左迎春"
+  },
+  {
+    "serial": "119",
+    "assetNo": "20191200150",
+    "name": "条桌",
+    "location": "(001000332) 紫云校区实训楼左迎春大师工作室",
+    "user": "(20061612) 左迎春"
+  },
+  {
+    "serial": "120",
+    "assetNo": "20191200151",
+    "name": "条桌",
+    "location": "(001000332) 紫云校区实训楼左迎春大师工作室",
+    "user": "(20061612) 左迎春"
+  },
+  {
+    "serial": "121",
+    "assetNo": "20191200152",
+    "name": "条桌",
+    "location": "(001000332) 紫云校区实训楼左迎春大师工作室",
+    "user": "(20061612) 左迎春"
+  },
+  {
+    "serial": "122",
+    "assetNo": "20191200153",
+    "name": "条桌",
+    "location": "(001000332) 紫云校区实训楼左迎春大师工作室",
+    "user": "(20061612) 左迎春"
+  },
+  {
+    "serial": "123",
+    "assetNo": "20191200154",
+    "name": "条桌",
+    "location": "(001000332) 紫云校区实训楼左迎春大师工作室",
+    "user": "(20061612) 左迎春"
+  },
+  {
+    "serial": "124",
+    "assetNo": "20191200155",
+    "name": "条桌",
+    "location": "(001000332) 紫云校区实训楼左迎春大师工作室",
+    "user": "(20061612) 左迎春"
+  },
+  {
+    "serial": "125",
+    "assetNo": "20191200156",
+    "name": "条桌",
+    "location": "(001000332) 紫云校区实训楼左迎春大师工作室",
+    "user": "(20061612) 左迎春"
+  },
+  {
+    "serial": "126",
+    "assetNo": "20191200157",
+    "name": "条桌",
+    "location": "(001000332) 紫云校区实训楼左迎春大师工作室",
+    "user": "(20061612) 左迎春"
+  },
+  {
+    "serial": "127",
+    "assetNo": "20191200158",
+    "name": "条桌",
+    "location": "(001000332) 紫云校区实训楼左迎春大师工作室",
+    "user": "(20061612) 左迎春"
+  },
+  {
+    "serial": "128",
+    "assetNo": "20191200159",
+    "name": "条桌",
+    "location": "(001000332) 紫云校区实训楼左迎春大师工作室",
+    "user": "(20061612) 左迎春"
+  },
+  {
+    "serial": "129",
+    "assetNo": "20191200160",
+    "name": "条桌",
+    "location": "(001000332) 紫云校区实训楼左迎春大师工作室",
+    "user": "(20061612) 左迎春"
+  },
+  {
+    "serial": "130",
+    "assetNo": "20191200161",
+    "name": "条桌",
+    "location": "(001000332) 紫云校区实训楼左迎春大师工作室",
+    "user": "(20061612) 左迎春"
+  },
+  {
+    "serial": "131",
+    "assetNo": "20191200162",
+    "name": "条桌",
+    "location": "(001000332) 紫云校区实训楼左迎春大师工作室",
+    "user": "(20061612) 左迎春"
+  },
+  {
+    "serial": "132",
+    "assetNo": "20191200163",
+    "name": "条桌",
+    "location": "(001000332) 紫云校区实训楼左迎春大师工作室",
+    "user": "(20061612) 左迎春"
+  },
+  {
+    "serial": "133",
+    "assetNo": "20191200164",
+    "name": "条桌",
+    "location": "(001000332) 紫云校区实训楼左迎春大师工作室",
+    "user": "(20061612) 左迎春"
+  },
+  {
+    "serial": "134",
+    "assetNo": "20191200165",
+    "name": "条桌",
+    "location": "(001000332) 紫云校区实训楼左迎春大师工作室",
+    "user": "(20061612) 左迎春"
+  },
+  {
+    "serial": "135",
+    "assetNo": "20191200166",
+    "name": "条桌",
+    "location": "(001000332) 紫云校区实训楼左迎春大师工作室",
+    "user": "(20061612) 左迎春"
+  },
+  {
+    "serial": "136",
+    "assetNo": "20191200167",
+    "name": "条桌",
+    "location": "(001000332) 紫云校区实训楼左迎春大师工作室",
+    "user": "(20061612) 左迎春"
+  },
+  {
+    "serial": "137",
+    "assetNo": "20191200168",
+    "name": "条桌",
+    "location": "(001000332) 紫云校区实训楼左迎春大师工作室",
+    "user": "(20061612) 左迎春"
+  },
+  {
+    "serial": "138",
+    "assetNo": "20191200169",
+    "name": "条桌",
+    "location": "(001000332) 紫云校区实训楼左迎春大师工作室",
+    "user": "(20061612) 左迎春"
+  },
+  {
+    "serial": "139",
+    "assetNo": "20191200170",
+    "name": "条桌",
+    "location": "(001000332) 紫云校区实训楼左迎春大师工作室",
+    "user": "(20061612) 左迎春"
+  },
+  {
+    "serial": "140",
+    "assetNo": "20191200171",
+    "name": "条桌",
+    "location": "(001000332) 紫云校区实训楼左迎春大师工作室",
+    "user": "(20061612) 左迎春"
+  },
+  {
+    "serial": "221",
+    "assetNo": "20221200036",
+    "name": "电脑",
+    "location": "(001000332) 紫云校区实训楼左迎春大师工作室",
+    "user": "(20061612) 左迎春"
+  },
+  {
+    "serial": "253",
+    "assetNo": "20230500061",
+    "name": "龙门举升机",
+    "location": "(001000332) 紫云校区实训楼左迎春大师工作室",
+    "user": "(20061612) 左迎春"
+  },
+  {
+    "serial": "254",
+    "assetNo": "20230500062",
+    "name": "龙门举升机",
+    "location": "(001000332) 紫云校区实训楼左迎春大师工作室",
+    "user": "(20061612) 左迎春"
+  },
+  {
+    "serial": "255",
+    "assetNo": "20230500063",
+    "name": "3D四轮定位",
+    "location": "(001000332) 紫云校区实训楼左迎春大师工作室",
+    "user": "(20061612) 左迎春"
+  },
+  {
+    "serial": "256",
+    "assetNo": "20230500064",
+    "name": "四柱举升机",
+    "location": "(001000332) 紫云校区实训楼左迎春大师工作室",
+    "user": "(20061612) 左迎春"
+  },
+  {
+    "serial": "257",
+    "assetNo": "20230500065",
+    "name": "轮胎拆装机",
+    "location": "(001000332) 紫云校区实训楼左迎春大师工作室",
+    "user": "(20061612) 左迎春"
+  },
+  {
+    "serial": "258",
+    "assetNo": "20230500066",
+    "name": "轮胎拆装机",
+    "location": "(001000332) 紫云校区实训楼左迎春大师工作室",
+    "user": "(20061612) 左迎春"
+  },
+  {
+    "serial": "259",
+    "assetNo": "20230500067",
+    "name": "全自动轮胎平衡机",
+    "location": "(001000332) 紫云校区实训楼左迎春大师工作室",
+    "user": "(20061612) 左迎春"
+  },
+  {
+    "serial": "260",
+    "assetNo": "20230500068",
+    "name": "经济型轮胎平衡机",
+    "location": "(001000332) 紫云校区实训楼左迎春大师工作室",
+    "user": "(20061612) 左迎春"
+  },
+  {
+    "serial": "261",
+    "assetNo": "20230500069",
+    "name": "压机",
+    "location": "(001000332) 紫云校区实训楼左迎春大师工作室",
+    "user": "(20061612) 左迎春"
+  },
+  {
+    "serial": "262",
+    "assetNo": "20230500070",
+    "name": "解码仪",
+    "location": "(001000332) 紫云校区实训楼左迎春大师工作室",
+    "user": "(20061612) 左迎春"
+  },
+  {
+    "serial": "263",
+    "assetNo": "20230500071",
+    "name": "解码仪",
+    "location": "(001000332) 紫云校区实训楼左迎春大师工作室",
+    "user": "(20061612) 左迎春"
+  },
+  {
+    "serial": "264",
+    "assetNo": "20230500072",
+    "name": "故障诊断仪",
+    "location": "(001000332) 紫云校区实训楼左迎春大师工作室",
+    "user": "(20061612) 左迎春"
+  },
+  {
+    "serial": "265",
+    "assetNo": "20230500073",
+    "name": "故障诊断仪",
+    "location": "(001000332) 紫云校区实训楼左迎春大师工作室",
+    "user": "(20061612) 左迎春"
+  },
+  {
+    "serial": "270",
+    "assetNo": "20230500120",
+    "name": "卧式千斤顶",
+    "location": "(001000332) 紫云校区实训楼左迎春大师工作室",
+    "user": "(20061612) 左迎春"
+  },
+  {
+    "serial": "510",
+    "assetNo": "20241000022",
+    "name": "台式电脑",
+    "location": "(001000129) 紫云校区实训楼一楼西一门",
+    "user": "(20061612) 左迎春"
+  },
+  {
+    "serial": "512",
+    "assetNo": "20241000046",
+    "name": "格力空调柜机",
+    "location": "(001000332) 紫云校区实训楼左迎春大师工作室",
+    "user": "(20061612) 左迎春"
+  },
+  {
+    "serial": "652",
+    "assetNo": "20260100001",
+    "name": "数字电视接收设备",
+    "location": "(001000332) 紫云校区实训楼左迎春大师工作室",
+    "user": "(20061612) 左迎春"
+  },
+  {
+    "serial": "653",
+    "assetNo": "20260100004",
+    "name": "宣传板",
+    "location": "(001000332) 紫云校区实训楼左迎春大师工作室",
+    "user": "(20061612) 左迎春"
+  },
+  {
+    "serial": "654",
+    "assetNo": "20260100005",
+    "name": "宣传板",
+    "location": "(001000332) 紫云校区实训楼左迎春大师工作室",
+    "user": "(20061612) 左迎春"
+  },
+  {
+    "serial": "22",
+    "assetNo": "20141200096",
+    "name": "8抽屉柜型工具车",
+    "location": "(001000332) 紫云校区实训楼左迎春大师工作室",
+    "user": "(20061612) 左迎春"
+  },
+  {
+    "serial": "39",
+    "assetNo": "20141200176",
+    "name": "208接线盒",
+    "location": "(001000332) 紫云校区实训楼左迎春大师工作室",
+    "user": "(20061612) 左迎春"
+  },
+  {
+    "serial": "40",
+    "assetNo": "20141200177",
+    "name": "208接线盒",
+    "location": "(001000332) 紫云校区实训楼左迎春大师工作室",
+    "user": "(20061612) 左迎春"
+  },
+  {
+    "serial": "82",
+    "assetNo": "20141200230",
+    "name": "CPCD35叉车",
+    "location": "(001000332) 紫云校区实训楼左迎春大师工作室",
+    "user": "(20061612) 左迎春"
+  },
+  {
+    "serial": "83",
+    "assetNo": "20150200004",
+    "name": "解码器",
+    "location": "(001000332) 紫云校区实训楼左迎春大师工作室",
+    "user": "(20061612) 左迎春"
+  },
+  {
+    "serial": "92",
+    "assetNo": "20150500010",
+    "name": "汽车充电系统示教板",
+    "location": "(001000332) 紫云校区实训楼左迎春大师工作室",
+    "user": "(20061612) 左迎春"
+  },
+  {
+    "serial": "103",
+    "assetNo": "20160900009",
+    "name": "联想启天电脑（M4500）",
+    "location": "(001000129) 紫云校区实训楼一楼西一门",
+    "user": "(20061612) 左迎春"
+  },
+  {
+    "serial": "110",
+    "assetNo": "20181100131",
+    "name": "松下投影仪",
+    "location": "(001000332) 紫云校区实训楼左迎春大师工作室",
+    "user": "(20061612) 左迎春"
+  },
+  {
+    "serial": "111",
+    "assetNo": "20191200173",
+    "name": "汽车故障诊断电脑",
+    "location": "(001000332) 紫云校区实训楼左迎春大师工作室",
+    "user": "(20061612) 左迎春"
+  },
+  {
+    "serial": "112",
+    "assetNo": "20191200174",
+    "name": "故障诊断仪器",
+    "location": "(001000332) 紫云校区实训楼左迎春大师工作室",
+    "user": "(20061612) 左迎春"
+  },
+  {
+    "serial": "113",
+    "assetNo": "20200900008",
+    "name": "鸿合一体机",
+    "location": "(001000332) 紫云校区实训楼左迎春大师工作室",
+    "user": "(20061612) 左迎春"
+  },
+  {
+    "serial": "118",
+    "assetNo": "20201200269",
+    "name": "电工龙门举升机",
+    "location": "(001000332) 紫云校区实训楼左迎春大师工作室",
+    "user": "(20061612) 左迎春"
+  },
+  {
+    "serial": "119",
+    "assetNo": "20201200270",
+    "name": "电工龙门举升机",
+    "location": "(001000332) 紫云校区实训楼左迎春大师工作室",
+    "user": "(20061612) 左迎春"
+  },
+  {
+    "serial": "165",
+    "assetNo": "20230900016",
+    "name": "智能充电机",
+    "location": "(001000332) 紫云校区实训楼左迎春大师工作室",
+    "user": "(20061612) 左迎春"
+  },
+  {
+    "serial": "166",
+    "assetNo": "20230900017",
+    "name": "智能充电机",
+    "location": "(001000332) 紫云校区实训楼左迎春大师工作室",
+    "user": "(20061612) 左迎春"
+  },
+  {
+    "serial": "167",
+    "assetNo": "20230900018",
+    "name": "汽车发动机吊架",
+    "location": "(001000332) 紫云校区实训楼左迎春大师工作室",
+    "user": "(20061612) 左迎春"
+  }
+];
+const STORAGE_KEY = "asset_check_done_v1";
+const CUSTOM_ASSETS_KEY = "asset_check_custom_assets_v1";
+
+const PHOTO_META_KEY = "asset_check_photo_meta_v1";
+let photoMeta = JSON.parse(localStorage.getItem(PHOTO_META_KEY) || "{}");
+let pendingPhotoKey = null;
+let activePhotoKey = null;
+let addressCache = { text: "", ts: 0 };
+let done = new Set(JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]"));
+let customAssets = JSON.parse(localStorage.getItem(CUSTOM_ASSETS_KEY) || "[]");
+let activeFilter = "all";
+let batchMode = false;
+let selected = new Set();
+let lastHighlighted = null;
+let pressTimer = null;
+let longPressed = false;
+
+const tbody = document.getElementById("tbody");
+const q = document.getElementById("q");
+const empty = document.getElementById("empty");
+const visibleStat = document.getElementById("visibleStat");
+const doneStat = document.getElementById("doneStat");
+const leftStat = document.getElementById("leftStat");
+const selectedStat = document.getElementById("selectedStat");
+const batchPanel = document.getElementById("batchPanel");
+const batchToggleBtn = document.getElementById("batchToggleBtn");
+const totalBadge = document.getElementById("totalBadge");
+const importAssetsBtn = document.getElementById("importAssetsBtn");
+const assetEditorModal = document.getElementById("assetEditorModal");
+const assetImportText = document.getElementById("assetImportText");
+const closeAssetEditorBtn = document.getElementById("closeAssetEditorBtn");
+const appendAssetsBtn = document.getElementById("appendAssetsBtn");
+const replaceCustomAssetsBtn = document.getElementById("replaceCustomAssetsBtn");
+const clearCustomAssetsBtn = document.getElementById("clearCustomAssetsBtn");
+const appendAssetsTopBtn = document.getElementById("appendAssetsTopBtn");
+const exitImportBtn = document.getElementById("exitImportBtn");
+const fillSampleBtn = document.getElementById("fillSampleBtn");
+const clearImportTextBtn = document.getElementById("clearImportTextBtn");
+const chooseExcelBtn = document.getElementById("chooseExcelBtn");
+const excelInput = document.getElementById("excelInput");
+const excelDropzone = document.getElementById("excelDropzone");
+const excelFileName = document.getElementById("excelFileName");
+const copyTemplateBtn = document.getElementById("copyTemplateBtn");
+const downloadTemplateBtn = document.getElementById("downloadTemplateBtn");
+const chooseAssetPhotoBtn = document.getElementById("chooseAssetPhotoBtn");
+const assetPhotoOcrInput = document.getElementById("assetPhotoOcrInput");
+const runPhotoOcrBtn = document.getElementById("runPhotoOcrBtn");
+const ocrStatus = document.getElementById("ocrStatus");
+const ocrPreviewBox = document.getElementById("ocrPreviewBox");
+const ocrPhotoPreview = document.getElementById("ocrPhotoPreview");
+const importPreviewList = document.getElementById("importPreviewList");
+const importPreviewStat = document.getElementById("importPreviewStat");
+const expandPreviewBtn = document.getElementById("expandPreviewBtn");
+const currentImportedList = document.getElementById("currentImportedList");
+const currentImportedStat = document.getElementById("currentImportedStat");
+const exportCustomAssetsBtn = document.getElementById("exportCustomAssetsBtn");
+let lastOcrImageDataUrl = "";
+let importPreviewRows = [];
+
+const photoInput = document.getElementById("photoInput");
+const photoModal = document.getElementById("photoModal");
+const photoPreview = document.getElementById("photoPreview");
+const photoModalTitle = document.getElementById("photoModalTitle");
+const photoModalSubtitle = document.getElementById("photoModalSubtitle");
+const photoMetaText = document.getElementById("photoMetaText");
+const downloadPhotoBtn = document.getElementById("downloadPhotoBtn");
+const deletePhotoBtn = document.getElementById("deletePhotoBtn");
+const retakePhotoBtn = document.getElementById("retakePhotoBtn");
+const downloadAllPhotosBtn = document.getElementById("downloadAllPhotosBtn");
+const clearAllPhotosBtn = document.getElementById("clearAllPhotosBtn");
+
+const DEFAULT_LOCATION = "(001000332) 紫云校区实训楼左迎春大师工作室";
+const DEFAULT_USER = "(20061612) 左迎春";
+function escapeHtml(value) {
+  return String(value ?? "").replace(/[&<>"']/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[ch]));
+}
+function entryButtonHTML(icon, title, desc) {
+  return `<span class="entry-icon" aria-hidden="true">${escapeHtml(icon)}</span><span class="entry-text"><b>${escapeHtml(title)}</b><small>${escapeHtml(desc)}</small></span>`;
+}
+function setEntryButtonState(btn, icon, title, desc) {
+  if (!btn) return;
+  btn.innerHTML = entryButtonHTML(icon, title, desc);
+}
+
+function keyOf(item) {
+  return String(item.assetNo || "").trim() + "_" + String(item.serial || "").trim();
+}
+function saveDone() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify([...done]));
+}
+function saveCustomAssets() {
+  localStorage.setItem(CUSTOM_ASSETS_KEY, JSON.stringify(customAssets));
+}
+function allAssets() {
+  const map = new Map();
+  DATA.forEach(item => map.set(keyOf(item), item));
+  customAssets.forEach(item => {
+    if (item && item.serial && item.assetNo && item.name) map.set(keyOf(item), item);
+  });
+  return [...map.values()];
+}
+function findAsset(key) {
+  return allAssets().find(x => keyOf(x) === key);
+}
+
+function savePhotoMeta() {
+  localStorage.setItem(PHOTO_META_KEY, JSON.stringify(photoMeta));
+}
+function openPhotoDB() {
+  return new Promise((resolve, reject) => {
+    if (!window.indexedDB) {
+      reject(new Error("当前浏览器不支持照片本地保存"));
+      return;
+    }
+    const req = indexedDB.open("asset_check_photo_db_v1", 1);
+    req.onupgradeneeded = () => {
+      const db = req.result;
+      if (!db.objectStoreNames.contains("photos")) {
+        db.createObjectStore("photos", { keyPath: "key" });
+      }
+    };
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+async function putPhoto(key, dataUrl) {
+  const db = await openPhotoDB();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction("photos", "readwrite");
+    tx.objectStore("photos").put({ key, dataUrl });
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+  });
+}
+async function getPhoto(key) {
+  const db = await openPhotoDB();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction("photos", "readonly");
+    const req = tx.objectStore("photos").get(key);
+    req.onsuccess = () => resolve(req.result || null);
+    req.onerror = () => reject(req.error);
+  });
+}
+async function removePhoto(key) {
+  const db = await openPhotoDB();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction("photos", "readwrite");
+    tx.objectStore("photos").delete(key);
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+  });
+}
+async function clearAllPhotoStore() {
+  const db = await openPhotoDB();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction("photos", "readwrite");
+    tx.objectStore("photos").clear();
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+  });
+}
+function pad2(n) { return String(n).padStart(2, "0"); }
+function formatDate(d) {
+  return d.getFullYear() + "-" + pad2(d.getMonth() + 1) + "-" + pad2(d.getDate()) + " " + pad2(d.getHours()) + ":" + pad2(d.getMinutes()) + ":" + pad2(d.getSeconds());
+}
+function getWeekdayCN(d) {
+  return ["星期日", "星期一", "星期二", "星期三", "星期四", "星期五", "星期六"][d.getDay()];
+}
+function formatWatermarkInfo(d) {
+  return {
+    time: pad2(d.getHours()) + ":" + pad2(d.getMinutes()),
+    date: d.getFullYear() + "." + pad2(d.getMonth() + 1) + "." + pad2(d.getDate()),
+    weekday: getWeekdayCN(d),
+    full: formatDate(d)
+  };
+}
+function fileNameSafe(s) {
+  return String(s || "")
+    .replace(/[\\/:*?"<>|\s]+/g, "_")
+    .replace(/_+/g, "_")
+    .replace(/^_+|_+$/g, "")
+    .slice(0, 100) || "未命名";
+}
+function normalize(s) {
+  return String(s || "").trim().toLowerCase();
+}
+function matches(item, term) {
+  if (!term) return true;
+  const hay = [item.serial, item.assetNo, item.name].map(normalize);
+  return hay.some(v => v.includes(term));
+}
+function filteredData() {
+  const term = normalize(q.value);
+  return allAssets().filter(item => {
+    const okSearch = matches(item, term);
+    const isDone = done.has(keyOf(item));
+    const okFilter = activeFilter === "all" || (activeFilter === "done" && isDone) || (activeFilter === "todo" && !isDone);
+    return okSearch && okFilter;
+  });
+}
+function assetToLine(item) {
+  return [item.serial, item.assetNo, item.name, item.location || "", item.user || ""].join("\t");
+}
+function cleanCell(value) {
+  return String(value ?? "").replace(/\u00a0/g, " ").replace(/[\r\n]+/g, " ").trim();
+}
+function isLikelyHeader(parts) {
+  const joined = parts.map(cleanCell).join(" ");
+  return /(序号|资产编号|资产名称|存放地点|地点|使用人|保管人)/.test(joined);
+}
+function normalizeAssetItem(item) {
+  const serial = cleanCell(item.serial);
+  const assetNo = cleanCell(item.assetNo);
+  const name = cleanCell(item.name);
+  if (!serial || !assetNo || !name) return null;
+  return {
+    serial,
+    assetNo,
+    name,
+    location: cleanCell(item.location) || DEFAULT_LOCATION,
+    user: cleanCell(item.user) || DEFAULT_USER,
+    custom: true
+  };
+}
+function parseAssetText(raw) {
+  const rows = [];
+  const lines = String(raw || "").split(/\r?\n/).map(x => x.trim()).filter(Boolean);
+  lines.forEach(line => {
+    let parts;
+    if (line.includes("\t")) parts = line.split("\t");
+    else if (/[，,]/.test(line)) parts = line.split(/[，,]/);
+    else parts = line.split(/\s{2,}/);
+    parts = parts.map(cleanCell).filter(Boolean);
+    if (isLikelyHeader(parts)) return;
+    if (parts.length < 3) parts = line.split(/\s+/).map(cleanCell).filter(Boolean);
+    if (parts.length < 3) return;
+    const item = normalizeAssetItem({
+      serial: parts[0],
+      assetNo: parts[1],
+      name: parts[2],
+      location: parts.slice(3, Math.max(4, parts.length - 1)).join(" ") || parts[3] || DEFAULT_LOCATION,
+      user: parts.length >= 5 ? parts[parts.length - 1] : (parts[4] || DEFAULT_USER)
+    });
+    if (item) rows.push(item);
+  });
+  return rows;
+}
+function rowsFromTableMatrix(matrix) {
+  const arr = (matrix || []).map(row => (row || []).map(cleanCell));
+  const nonEmpty = arr.filter(row => row.some(Boolean));
+  if (!nonEmpty.length) return [];
+  const headerIndex = nonEmpty.findIndex(row => isLikelyHeader(row));
+  let dataRows = nonEmpty;
+  let idx = { serial: 0, assetNo: 1, name: 2, location: 3, user: 4 };
+  if (headerIndex >= 0) {
+    const header = nonEmpty[headerIndex];
+    dataRows = nonEmpty.slice(headerIndex + 1);
+    const findCol = patterns => {
+      const i = header.findIndex(h => patterns.some(p => p.test(h)));
+      return i >= 0 ? i : -1;
+    };
+    const serialCol = findCol([/^序号$/, /编号$/, /^序$/]);
+    const assetNoCol = findCol([/资产.*编号/, /资产编号/, /资产.*代码/, /^编号$/]);
+    const nameCol = findCol([/资产.*名称/, /^名称$/, /设备.*名称/]);
+    const locationCol = findCol([/存放.*地点/, /地点/, /位置/, /校区/, /房间/]);
+    const userCol = findCol([/使用人/, /保管人/, /责任人/, /领用人/]);
+    idx = {
+      serial: serialCol >= 0 ? serialCol : 0,
+      assetNo: assetNoCol >= 0 ? assetNoCol : 1,
+      name: nameCol >= 0 ? nameCol : 2,
+      location: locationCol >= 0 ? locationCol : 3,
+      user: userCol >= 0 ? userCol : 4
+    };
+  }
+  return dataRows.map(row => normalizeAssetItem({
+    serial: row[idx.serial],
+    assetNo: row[idx.assetNo],
+    name: row[idx.name],
+    location: row[idx.location],
+    user: row[idx.user]
+  })).filter(Boolean);
+}
+function rowsToImportText(rows) {
+  return (rows || []).map(assetToLine).join("\n");
+}
+function mergeRowsToImportText(rows, append = false) {
+  if (!assetImportText) return;
+  const text = rowsToImportText(rows);
+  if (!text) return;
+  if (append && assetImportText.value.trim()) assetImportText.value = assetImportText.value.trim() + "\n" + text;
+  else assetImportText.value = text;
+  renderImportPreview();
+}
+function renderImportPreview(rows) {
+  if (!importPreviewList || !importPreviewStat) return;
+  importPreviewRows = rows || parseAssetText(assetImportText ? assetImportText.value : "");
+  const count = importPreviewRows.length;
+  importPreviewStat.textContent = count ? "识别到 " + count + " 条" : "待识别";
+  if (!count) {
+    importPreviewList.innerHTML = '<div class="import-empty">粘贴表格、上传 Excel 或拍照识别后，这里会显示即将导入的资产。</div>';
+    return;
+  }
+  const max = count;
+  const list = importPreviewRows.slice(0, max).map(item => `
+    <div class="import-preview-item">
+      <div class="preview-meta"><span>#${escapeHtml(item.serial)}</span><span>${escapeHtml(item.assetNo)}</span></div>
+      <div class="preview-name">${escapeHtml(item.name)}</div>
+      <div class="preview-sub">
+        <div class="preview-line"><b>地点</b><span>${escapeHtml(item.location || DEFAULT_LOCATION)}</span></div>
+        <div class="preview-line"><b>使用人</b><span>${escapeHtml(item.user || DEFAULT_USER)}</span></div>
+      </div>
+    </div>`).join("");
+  importPreviewList.innerHTML = list;
+}
+function renderCustomAssetList() {
+  if (!currentImportedList || !currentImportedStat) return;
+  currentImportedStat.textContent = "已导入 " + customAssets.length + " 条";
+  if (!customAssets.length) {
+    currentImportedList.innerHTML = '<div class="import-empty">当前还没有额外导入的资产。</div>';
+    return;
+  }
+  currentImportedList.innerHTML = customAssets.map(item => `
+    <div class="import-current-item">
+      <div><strong>${escapeHtml(item.name)}</strong><small>#${escapeHtml(item.serial)}　${escapeHtml(item.assetNo)}<br>${escapeHtml(item.location || "")}　${escapeHtml(item.user || "")}</small></div>
+      <button class="import-delete-one" type="button" data-key="${escapeHtml(keyOf(item))}">删除</button>
+    </div>`).join("");
+}
+function setImportTab(tab) {
+  document.querySelectorAll("[data-import-tab]").forEach(btn => btn.classList.toggle("active", btn.dataset.importTab === tab));
+  document.querySelectorAll(".import-pane").forEach(pane => pane.classList.remove("active"));
+  const target = document.getElementById("importPane" + tab.charAt(0).toUpperCase() + tab.slice(1));
+  if (target) target.classList.add("active");
+  if (tab === "manage") renderCustomAssetList();
+  if (tab === "paste" && assetImportText) setTimeout(() => assetImportText.focus(), 60);
+}
+function openAssetEditor() {
+  if (assetEditorModal) assetEditorModal.classList.add("show");
+  document.body.classList.add("import-open");
+  setImportTab("paste");
+  renderImportPreview();
+  renderCustomAssetList();
+}
+function setImportPreviewExpanded(expanded) {
+  if (!assetEditorModal || !expandPreviewBtn) return;
+  assetEditorModal.classList.toggle("preview-expanded", !!expanded);
+  expandPreviewBtn.textContent = expanded ? "收起预览" : "展开预览";
+}
+function closeAssetEditor() {
+  setImportPreviewExpanded(false);
+  if (assetEditorModal) assetEditorModal.classList.remove("show");
+  document.body.classList.remove("import-open");
+}
+function importAssets(mode) {
+  const incoming = parseAssetText(assetImportText ? assetImportText.value : "");
+  if (!incoming.length) {
+    showToast("没有识别到可导入资产");
+    setImportTab("paste");
+    return;
+  }
+  const map = new Map(mode === "append" ? customAssets.map(item => [keyOf(item), item]) : []);
+  incoming.forEach(item => map.set(keyOf(item), item));
+  customAssets = [...map.values()];
+  saveCustomAssets();
+  closeAssetEditor();
+  render();
+  showToast((mode === "append" ? "已追加/更新 " : "已覆盖导入 ") + incoming.length + " 条资产");
+}
+async function readExcelFile(file) {
+  if (!file) return;
+  if (excelFileName) excelFileName.textContent = "正在读取：" + file.name;
+  const ext = (file.name.split(".").pop() || "").toLowerCase();
+  try {
+    let rows = [];
+    if (["csv", "txt"].includes(ext)) {
+      const text = await file.text();
+      rows = parseAssetText(text);
+      mergeRowsToImportText(rows, false);
+    } else {
+      if (!window.XLSX) {
+        showToast("Excel 解析组件未加载，请联网后重试，或先另存为 CSV 再上传");
+        if (excelFileName) excelFileName.textContent = "Excel 解析组件未加载";
+        return;
+      }
+      const buf = await file.arrayBuffer();
+      const wb = XLSX.read(buf, { type: "array" });
+      const sheetName = wb.SheetNames[0];
+      const sheet = wb.Sheets[sheetName];
+      const matrix = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: "" });
+      rows = rowsFromTableMatrix(matrix);
+      mergeRowsToImportText(rows, false);
+      if (excelFileName) excelFileName.textContent = "已读取：" + file.name + "｜工作表：" + sheetName + "｜识别 " + rows.length + " 条";
+    }
+    if (ext === "csv" || ext === "txt") {
+      if (excelFileName) excelFileName.textContent = "已读取：" + file.name + "｜识别 " + rows.length + " 条";
+    }
+    setImportTab("paste");
+    showToast("Excel 已识别 " + rows.length + " 条，请预览后导入");
+  } catch (err) {
+    console.error(err);
+    if (excelFileName) excelFileName.textContent = "读取失败：" + (err && err.message ? err.message : "文件格式不支持");
+    showToast("Excel 读取失败，请检查表格格式");
+  }
+}
+function downloadTextFile(filename, content, mime = "text/plain;charset=utf-8") {
+  const blob = new Blob([content], { type: mime });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+}
+function downloadImportTemplate() {
+  const template = "序号\t资产编号\t资产名称\t存放地点\t使用人\n118\t20260600001\t新能源汽车实训台\t紫云校区实训楼左迎春大师工作室\t左迎春\n";
+  downloadTextFile("资产导入模板.csv", template.replace(/\t/g, ","), "text/csv;charset=utf-8");
+}
+async function copyTemplateHeader() {
+  const header = "序号\t资产编号\t资产名称\t存放地点\t使用人";
+  try {
+    await navigator.clipboard.writeText(header);
+    showToast("模板表头已复制");
+  } catch (e) {
+    showToast("复制失败，可手动输入：序号 资产编号 资产名称 存放地点 使用人");
+  }
+}
+function fillSampleImport() {
+  if (!assetImportText) return;
+  assetImportText.value = "118\t20260600001\t新能源汽车实训台\t紫云校区实训楼左迎春大师工作室\t左迎春\n119\t20260600002\t动力电池检测平台\t紫云校区实训楼左迎春大师工作室\t左迎春";
+  renderImportPreview();
+}
+function setOcrStatus(text) {
+  if (ocrStatus) ocrStatus.textContent = text;
+}
+async function chooseOcrImage(file) {
+  if (!file) return;
+  lastOcrImageDataUrl = await new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result);
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+  if (ocrPhotoPreview) ocrPhotoPreview.src = lastOcrImageDataUrl;
+  if (ocrPreviewBox) ocrPreviewBox.classList.add("has-image");
+  setOcrStatus("已上传图片：" + file.name + "，可以点击开始识别");
+}
+async function runPhotoOcr() {
+  if (!lastOcrImageDataUrl) {
+    showToast("请先拍照或上传图片");
+    return;
+  }
+  if (!window.Tesseract) {
+    setOcrStatus("OCR 组件未加载。请联网后重试，或手动把表格内容粘贴到粘贴导入里。");
+    showToast("OCR 组件未加载");
+    return;
+  }
+  if (runPhotoOcrBtn) runPhotoOcrBtn.disabled = true;
+  try {
+    setOcrStatus("正在识别图片，表格越清晰越快……");
+    const result = await Tesseract.recognize(lastOcrImageDataUrl, "chi_sim+eng", {
+      logger: m => {
+        if (m && m.status) {
+          const pct = typeof m.progress === "number" ? " " + Math.round(m.progress * 100) + "%" : "";
+          setOcrStatus("识别中：" + m.status + pct);
+        }
+      }
+    });
+    const text = result && result.data ? result.data.text : "";
+    if (!text.trim()) {
+      setOcrStatus("没有识别到文字，请换一张更清晰的照片");
+      return;
+    }
+    if (assetImportText) assetImportText.value = text.trim();
+    renderImportPreview();
+    setImportTab("paste");
+    setOcrStatus("识别完成，已放入粘贴导入框，请检查预览后导入");
+    showToast("图片识别完成，请检查内容");
+  } catch (err) {
+    console.error(err);
+    setOcrStatus("识别失败：" + (err && err.message ? err.message : "请换清晰图片或手动粘贴"));
+    showToast("图片识别失败");
+  } finally {
+    if (runPhotoOcrBtn) runPhotoOcrBtn.disabled = false;
+  }
+}
+function exportCustomAssets() {
+  if (!customAssets.length) { showToast("当前没有已导入资产"); return; }
+  downloadTextFile("已导入资产.csv", rowsToImportText(customAssets).replace(/\t/g, ","), "text/csv;charset=utf-8");
+}
+function updateSelectedStat() {
+  if (selectedStat) selectedStat.textContent = "已选：" + selected.size + " 条";
+}
+function showToast(msg) {
+  const t = document.getElementById("toast");
+  t.textContent = msg;
+  t.classList.add("show");
+  clearTimeout(t._timer);
+  t._timer = setTimeout(() => t.classList.remove("show"), 1600);
+}
+
+function getAddressText() {
+  return Promise.resolve("安徽省合肥市蜀山区锦绣社区安徽汽车职业技术学院");
+}
+
+async function loadBitmap(file) {
+  if (window.createImageBitmap) {
+    try { return await createImageBitmap(file, { imageOrientation: "from-image" }); }
+    catch (e) {}
+  }
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => resolve(img);
+    img.onerror = reject;
+    img.src = URL.createObjectURL(file);
+  });
+}
+function wrapText(ctx, text, maxWidth) {
+  const result = [];
+  let line = "";
+  String(text || "").split("").forEach(ch => {
+    const test = line + ch;
+    if (ctx.measureText(test).width > maxWidth && line) {
+      result.push(line);
+      line = ch;
+    } else {
+      line = test;
+    }
+  });
+  if (line) result.push(line);
+  return result;
+}
+function drawWatermark(canvas, info) {
+  const ctx = canvas.getContext("2d");
+  const w = canvas.width;
+  const h = canvas.height;
+  const padX = Math.round(w * 0.038);
+  const padBottom = Math.round(h * 0.048);
+
+  ctx.textBaseline = "top";
+  ctx.shadowColor = "rgba(0,0,0,.42)";
+  ctx.shadowBlur = Math.max(4, Math.round(w * 0.004));
+  ctx.shadowOffsetY = 2;
+
+  const serialFont = Math.max(110, Math.min(260, Math.round(w * 0.17)));
+  ctx.font = "800 " + serialFont + "px -apple-system, BlinkMacSystemFont, 'Microsoft YaHei', Arial, sans-serif";
+  ctx.fillStyle = "rgba(255, 96, 96, 0.92)";
+  ctx.fillText(String(info.serial || ""), padX, Math.round(h * 0.07));
+
+  const bottomY = h - padBottom;
+  const timeFont = Math.max(44, Math.min(96, Math.round(w * 0.075)));
+  const smallFont = Math.max(18, Math.min(42, Math.round(w * 0.028)));
+  const addressFont = Math.max(18, Math.min(34, Math.round(w * 0.024)));
+  const gap = Math.round(w * 0.015);
+
+  ctx.fillStyle = "rgba(255,255,255,0.98)";
+  ctx.font = "800 " + timeFont + "px -apple-system, BlinkMacSystemFont, 'Microsoft YaHei', Arial, sans-serif";
+  const timeText = String(info.time || "");
+  const timeWidth = ctx.measureText(timeText).width;
+  const timeY = bottomY - timeFont - smallFont * 2.4 - addressFont * Math.max(1, (info.addressLines || []).length) - 10;
+  ctx.fillText(timeText, padX, timeY);
+
+  const lineX = padX + timeWidth + gap;
+  const lineTop = timeY + Math.round(timeFont * 0.08);
+  const lineH = Math.round(timeFont * 1.02);
+  ctx.fillStyle = "rgba(255,255,255,0.88)";
+  ctx.fillRect(lineX, lineTop, Math.max(3, Math.round(w * 0.0025)), lineH);
+
+  const infoX = lineX + gap;
+  ctx.fillStyle = "rgba(255,255,255,0.98)";
+  ctx.font = "700 " + smallFont + "px -apple-system, BlinkMacSystemFont, 'Microsoft YaHei', Arial, sans-serif";
+  ctx.fillText(String(info.date || ""), infoX, timeY + Math.round(timeFont * 0.14));
+  ctx.fillText(String(info.weekday || ""), infoX, timeY + Math.round(timeFont * 0.14) + Math.round(smallFont * 1.25));
+
+  ctx.font = "700 " + addressFont + "px -apple-system, BlinkMacSystemFont, 'Microsoft YaHei', Arial, sans-serif";
+  const maxAddressWidth = Math.round(w * 0.74);
+  const addressLines = info.addressLines && info.addressLines.length
+    ? info.addressLines
+    : wrapText(ctx, String(info.address || ""), maxAddressWidth);
+  let addrY = timeY + timeFont + Math.round(addressFont * 0.9);
+  addressLines.slice(0, 3).forEach(line => {
+    ctx.fillText(line, padX, addrY);
+    addrY += Math.round(addressFont * 1.35);
+  });
+
+  ctx.shadowBlur = 0;
+  ctx.shadowOffsetY = 0;
+}
+async function makeWatermarkedPhoto(file, item, address, watermarkInfo) {
+  const bitmap = await loadBitmap(file);
+  const maxSide = 1800;
+  let w = bitmap.width;
+  let h = bitmap.height;
+  if (Math.max(w, h) > maxSide) {
+    const scale = maxSide / Math.max(w, h);
+    w = Math.round(w * scale);
+    h = Math.round(h * scale);
+  }
+  const canvas = document.createElement("canvas");
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext("2d");
+  ctx.drawImage(bitmap, 0, 0, w, h);
+  ctx.font = "700 " + Math.max(18, Math.min(34, Math.round(w * 0.024))) + "px -apple-system, BlinkMacSystemFont, 'Microsoft YaHei', Arial, sans-serif";
+  const addressLines = wrapText(ctx, address, Math.round(w * 0.74));
+  drawWatermark(canvas, {
+    serial: item.serial,
+    time: watermarkInfo.time,
+    date: watermarkInfo.date,
+    weekday: watermarkInfo.weekday,
+    address,
+    addressLines
+  });
+  // 输出为 JPG/JPEG 格式
+  return canvas.toDataURL("image/jpeg", 0.9);
+}
+async function handlePhotoFile(file) {
+  if (!pendingPhotoKey || !file) return;
+  const key = pendingPhotoKey;
+  const item = findAsset(key);
+  if (!item) return;
+  showToast("正在生成固定地址水印...");
+  const now = new Date();
+  const timeText = formatDate(now);
+  const watermarkInfo = formatWatermarkInfo(now);
+  const address = await getAddressText();
+  try {
+    const dataUrl = await makeWatermarkedPhoto(file, item, address, watermarkInfo);
+    // 同一个资产重复拍照时，这里会覆盖网页里原来保存的照片
+    await putPhoto(key, dataUrl);
+    photoMeta[key] = { time: timeText, address, serial: item.serial, assetNo: item.assetNo, name: item.name, watermarkTime: watermarkInfo.time, watermarkDate: watermarkInfo.date, weekday: watermarkInfo.weekday, fileType: "JPG" };
+    savePhotoMeta();
+
+    // 拍照/上传成功后，自动标记为已完成，让该资产整行变灰
+    done.add(key);
+    saveDone();
+    selected.delete(key);
+
+    // 同一资产重复拍照时，会覆盖网页里原来保存的水印照片；
+    // 不再自动下载，后续可点“查看”单张下载，或点“打包下载照片”统一下载。
+    render();
+    showToast("照片已保存，已自动标记完成");
+  } catch (e) {
+    console.error(e);
+    showToast("照片处理失败，请换个浏览器重试");
+  } finally {
+    pendingPhotoKey = null;
+  }
+}
+async function openPhoto(key) {
+  const item = findAsset(key);
+  const meta = photoMeta[key];
+  if (!item || !meta) {
+    showToast("还没有拍照");
+    return;
+  }
+  try {
+    const record = await getPhoto(key);
+    if (!record || !record.dataUrl) {
+      showToast("未找到本机保存的照片");
+      return;
+    }
+    activePhotoKey = key;
+    photoPreview.src = record.dataUrl;
+    if (photoModalTitle) photoModalTitle.textContent = "照片预览";
+    if (photoModalSubtitle) photoModalSubtitle.textContent = "";
+    if (photoMetaText) photoMetaText.innerHTML = "";
+    photoModal.classList.add("show");
+  } catch (e) {
+    showToast("照片读取失败");
+  }
+}
+function closePhotoModal() {
+  photoModal.classList.remove("show");
+  photoPreview.removeAttribute("src");
+  if (photoModalSubtitle) photoModalSubtitle.textContent = "照片预览";
+  if (photoMetaText) photoMetaText.innerHTML = "";
+  activePhotoKey = null;
+}
+function getPhotoFileName(item, meta) {
+  const serial = item && item.serial ? item.serial : (meta && meta.serial ? meta.serial : "未命名");
+  const name = item && item.name ? item.name : (meta && meta.name ? meta.name : "资产照片");
+  return fileNameSafe(serial + "_" + name) + ".jpg";
+}
+function dataUrlToUint8Array(dataUrl) {
+  const base64 = String(dataUrl || "").split(",")[1] || "";
+  const bin = atob(base64);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return bytes;
+}
+function dataUrlToJpgBlob(dataUrl) {
+  // JPG/JPEG 是同一种图片编码；这里强制用 .jpg 文件名保存。
+  return new Blob([dataUrlToUint8Array(dataUrl)], { type: "image/jpeg" });
+}
+function triggerDownloadBlob(blob, filename) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  a.style.display = "none";
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1200);
+}
+function triggerPhotoDownload(dataUrl, item, meta) {
+  triggerDownloadBlob(dataUrlToJpgBlob(dataUrl), getPhotoFileName(item, meta));
+}
+function downloadActivePhoto() {
+  if (!activePhotoKey || !photoPreview.src) return;
+  const item = findAsset(activePhotoKey);
+  const meta = photoMeta[activePhotoKey] || {};
+  triggerPhotoDownload(photoPreview.src, item, meta);
+}
+
+/* 下面是离线 ZIP 打包功能，不需要联网，也不依赖外部库 */
+const CRC_TABLE = (() => {
+  const table = new Uint32Array(256);
+  for (let n = 0; n < 256; n++) {
+    let c = n;
+    for (let k = 0; k < 8; k++) c = (c & 1) ? (0xedb88320 ^ (c >>> 1)) : (c >>> 1);
+    table[n] = c >>> 0;
+  }
+  return table;
+})();
+function crc32(bytes) {
+  let crc = 0xffffffff;
+  for (let i = 0; i < bytes.length; i++) crc = CRC_TABLE[(crc ^ bytes[i]) & 0xff] ^ (crc >>> 8);
+  return (crc ^ 0xffffffff) >>> 0;
+}
+function dosDateTime(date) {
+  const y = Math.max(1980, date.getFullYear());
+  const dosTime = (date.getHours() << 11) | (date.getMinutes() << 5) | Math.floor(date.getSeconds() / 2);
+  const dosDate = ((y - 1980) << 9) | ((date.getMonth() + 1) << 5) | date.getDate();
+  return { dosTime, dosDate };
+}
+function pushU16(arr, n) { arr.push(n & 255, (n >>> 8) & 255); }
+function pushU32(arr, n) { arr.push(n & 255, (n >>> 8) & 255, (n >>> 16) & 255, (n >>> 24) & 255); }
+function makeZip(files) {
+  const encoder = new TextEncoder();
+  const localParts = [];
+  const centralParts = [];
+  let offset = 0;
+  const now = new Date();
+  const dt = dosDateTime(now);
+
+  files.forEach(file => {
+    const nameBytes = encoder.encode(file.name);
+    const bytes = file.bytes;
+    const crc = crc32(bytes);
+    const local = [];
+
+    // Local file header
+    pushU32(local, 0x04034b50);
+    pushU16(local, 20);
+    pushU16(local, 0x0800); // UTF-8 filename
+    pushU16(local, 0);      // no compression
+    pushU16(local, dt.dosTime);
+    pushU16(local, dt.dosDate);
+    pushU32(local, crc);
+    pushU32(local, bytes.length);
+    pushU32(local, bytes.length);
+    pushU16(local, nameBytes.length);
+    pushU16(local, 0);
+
+    localParts.push(new Uint8Array(local), nameBytes, bytes);
+
+    const central = [];
+    // Central directory header
+    pushU32(central, 0x02014b50);
+    pushU16(central, 20);
+    pushU16(central, 20);
+    pushU16(central, 0x0800);
+    pushU16(central, 0);
+    pushU16(central, dt.dosTime);
+    pushU16(central, dt.dosDate);
+    pushU32(central, crc);
+    pushU32(central, bytes.length);
+    pushU32(central, bytes.length);
+    pushU16(central, nameBytes.length);
+    pushU16(central, 0);
+    pushU16(central, 0);
+    pushU16(central, 0);
+    pushU16(central, 0);
+    pushU32(central, 0);
+    pushU32(central, offset);
+
+    centralParts.push(new Uint8Array(central), nameBytes);
+    offset += local.length + nameBytes.length + bytes.length;
+  });
+
+  const centralSize = centralParts.reduce((sum, part) => sum + part.length, 0);
+  const centralOffset = offset;
+  const end = [];
+  pushU32(end, 0x06054b50);
+  pushU16(end, 0);
+  pushU16(end, 0);
+  pushU16(end, files.length);
+  pushU16(end, files.length);
+  pushU32(end, centralSize);
+  pushU32(end, centralOffset);
+  pushU16(end, 0);
+
+  return new Blob([...localParts, ...centralParts, new Uint8Array(end)], { type: "application/zip" });
+}
+async function downloadAllPhotos() {
+  const keys = Object.keys(photoMeta || {});
+  if (!keys.length) {
+    showToast("还没有已上传/拍摄的照片");
+    return;
+  }
+
+  if (downloadAllPhotosBtn) {
+    downloadAllPhotosBtn.disabled = true;
+    setEntryButtonState(downloadAllPhotosBtn, "…", "打包中", "生成中");
+  }
+
+  try {
+    showToast("正在打包照片...");
+    const files = [];
+    const used = new Set();
+
+    for (const key of keys) {
+      const meta = photoMeta[key] || {};
+      const item = findAsset(key) || meta;
+      const record = await getPhoto(key);
+
+      if (!record || !record.dataUrl) continue;
+
+      let filename = "资产盘点照片/" + getPhotoFileName(item, meta);
+      if (used.has(filename)) {
+        const base = filename.replace(/\.jpg$/i, "");
+        let i = 2;
+        while (used.has(base + "_" + i + ".jpg")) i++;
+        filename = base + "_" + i + ".jpg";
+      }
+      used.add(filename);
+
+      files.push({
+        name: filename,
+        bytes: dataUrlToUint8Array(record.dataUrl)
+      });
+    }
+
+    if (!files.length) {
+      showToast("没有找到可打包的照片");
+      return;
+    }
+
+    const zipBlob = makeZip(files);
+    triggerDownloadBlob(zipBlob, "资产盘点照片.zip");
+    showToast("已生成照片压缩包，共 " + files.length + " 张");
+  } catch (e) {
+    console.error(e);
+    showToast("打包失败，请换浏览器重试");
+  } finally {
+    if (downloadAllPhotosBtn) {
+      downloadAllPhotosBtn.disabled = false;
+      setEntryButtonState(downloadAllPhotosBtn, "⇩", "打包下载", "资产照片");
+    }
+  }
+}
+
+async function clearAllPhotos() {
+  const count = Object.keys(photoMeta || {}).length;
+  if (!count) {
+    showToast("当前没有已保存的照片");
+    return;
+  }
+  if (!confirm("确定清除所有已拍照片吗？\n只清除照片，不清除完成/变灰记录。")) return;
+
+  if (clearAllPhotosBtn) {
+    clearAllPhotosBtn.disabled = true;
+    setEntryButtonState(clearAllPhotosBtn, "…", "清除中", "清理中");
+  }
+
+  try {
+    await clearAllPhotoStore();
+    photoMeta = {};
+    savePhotoMeta();
+    closePhotoModal();
+    render();
+    showToast("已清除所有照片：" + count + " 张");
+  } catch (e) {
+    console.error(e);
+    showToast("清除照片失败，请换浏览器重试");
+  } finally {
+    if (clearAllPhotosBtn) {
+      clearAllPhotosBtn.disabled = false;
+      setEntryButtonState(clearAllPhotosBtn, "⌫", "清除照片", "清缓存");
+    }
+  }
+}
+async function deleteActivePhoto() {
+  if (!activePhotoKey) return;
+  if (!confirm("确定删除这张资产照片吗？")) return;
+  const key = activePhotoKey;
+  try {
+    await removePhoto(key);
+    delete photoMeta[key];
+    savePhotoMeta();
+    closePhotoModal();
+    render();
+    showToast("照片已删除");
+  } catch (e) {
+    showToast("删除失败");
+  }
+}
+function retakeActivePhoto() {
+  if (!activePhotoKey) return;
+  const key = activePhotoKey;
+  pendingPhotoKey = key;
+  closePhotoModal();
+  setTimeout(() => {
+    photoInput.value = "";
+    photoInput.click();
+  }, 120);
+}
+function bindPhotoButtons() {
+  document.querySelectorAll("#tbody [data-action='takePhoto']").forEach(btn => {
+    btn.addEventListener("click", ev => {
+      ev.stopPropagation();
+      pendingPhotoKey = btn.dataset.key;
+      photoInput.value = "";
+      photoInput.click();
+    });
+  });
+  document.querySelectorAll("#tbody [data-action='viewPhoto']").forEach(btn => {
+    btn.addEventListener("click", ev => {
+      ev.stopPropagation();
+      openPhoto(btn.dataset.key);
+    });
+  });
+}
+function render() {
+  const rows = filteredData();
+  const all = allAssets();
+  const validDoneCount = all.filter(item => done.has(keyOf(item))).length;
+  const leftCount = Math.max(0, all.length - validDoneCount);
+  tbody.innerHTML = rows.map(item => {
+    const k = keyOf(item);
+    const isDone = done.has(k);
+    const isSelected = selected.has(k);
+    const hasPhoto = !!photoMeta[k];
+    const photoLabel = hasPhoto ? "重拍" : "拍照";
+    const photoTime = hasPhoto && photoMeta[k].time ? photoMeta[k].time : "已保存";
+    const safeSerial = escapeHtml(item.serial);
+    const safeAssetNo = escapeHtml(item.assetNo);
+    const safeName = escapeHtml(item.name);
+    const safeLocation = escapeHtml(item.location || "");
+    const safeUser = escapeHtml(item.user || "");
+    const safeUserInline = safeUser.replace(/\s+/g, "&nbsp;");
+    const customChip = item.custom ? `<span class="custom-chip">新增</span>` : "";
+    const statusClass = isDone ? "status-done" : "status-todo";
+    const statusText = isDone ? "已完成" : "待盘点";
+    const photoIcon = hasPhoto ? "↻" : "+";
+    const photoHint = hasPhoto ? "已保存 " + photoTime : "拍照后自动完成";
+    return `<tr data-key="${escapeHtml(k)}" data-search="${safeSerial} ${safeAssetNo} ${safeName}" class="${isDone ? "done" : ""} ${isSelected ? "selected" : ""}">
+      <td class="batch-col" data-label="选择"><input class="batch-check" type="checkbox" data-key="${escapeHtml(k)}" ${isSelected ? "checked" : ""} aria-label="选择 ${safeSerial} ${safeName}"></td>
+      <td class="asset-serial-cell" data-label="序号"><span class="serial-pill">#${safeSerial}</span><br><span class="status ${statusClass}">${statusText}</span></td>
+      <td class="asset-no-cell" data-label="资产编号"><span class="asset-no-text">${safeAssetNo}</span></td>
+      <td class="asset-name-cell" data-label="资产名称">
+        <div class="mobile-meta"><span>#${safeSerial}</span><span>${safeAssetNo}</span><span class="${statusClass}">${statusText}</span></div>
+        <div class="asset-name-main">${safeName}${customChip}</div>
+      </td>
+      <td class="asset-location-cell" data-label="存放地点"><span class="field-label">地点</span><span class="field-value">${safeLocation}</span></td>
+      <td class="asset-user-cell" data-label="使用人"><span class="field-label">使用人</span><span class="field-value">${safeUserInline}</span></td>
+      <td class="asset-photo-cell" data-label="拍照">
+        <div class="photo-actions ${hasPhoto ? "has-photo" : "no-photo"}">
+          <button class="photo-btn ${hasPhoto ? "done-photo" : ""}" data-action="takePhoto" data-key="${escapeHtml(k)}" aria-label="拍照 ${safeSerial} ${safeName}"><span class="btn-icon">${photoIcon}</span><span>${photoLabel}</span></button>
+          ${hasPhoto ? `<button class="photo-view-btn" data-action="viewPhoto" data-key="${escapeHtml(k)}">查看</button>` : ""}
+          <span class="photo-time">${escapeHtml(photoHint)}</span>
+        </div>
+      </td>
+    </tr>`;
+  }).join("");
+  empty.style.display = rows.length ? "none" : "block";
+  visibleStat.textContent = "显示 " + rows.length + " 条｜未完成 " + leftCount + "｜已完成 " + validDoneCount;
+  if (doneStat) doneStat.textContent = "已完成：" + validDoneCount + " 条";
+  if (leftStat) leftStat.textContent = "未完成：" + leftCount + " 条";
+  if (totalBadge) totalBadge.textContent = "共 " + all.length + " 条";
+  updateSelectedStat();
+  bindRowEvents();
+}
+function bindRowEvents() {
+  document.querySelectorAll("#tbody tr").forEach(tr => {
+    const cb = tr.querySelector(".batch-check");
+    if (cb) {
+      cb.addEventListener("click", ev => ev.stopPropagation());
+      cb.addEventListener("change", () => {
+        if (cb.checked) selected.add(tr.dataset.key);
+        else selected.delete(tr.dataset.key);
+        tr.classList.toggle("selected", cb.checked);
+        updateSelectedStat();
+      });
+    }
+
+    tr.addEventListener("pointerdown", (ev) => {
+      if (batchMode || ev.target.closest("input,button,a")) return;
+      longPressed = false;
+      clearTimeout(pressTimer);
+      pressTimer = setTimeout(() => {
+        longPressed = true;
+        toggleDone(tr);
+        if (navigator.vibrate) navigator.vibrate(40);
+      }, 620);
+    });
+    ["pointerup", "pointerleave", "pointercancel"].forEach(evt => tr.addEventListener(evt, () => {
+      clearTimeout(pressTimer);
+    }));
+    tr.addEventListener("click", (ev) => {
+      if (batchMode) {
+        if (ev.target.closest("input,button,a")) return;
+        toggleSelected(tr);
+        return;
+      }
+      if (longPressed) {
+        ev.preventDefault();
+        ev.stopPropagation();
+      }
+    });
+  });
+  bindPhotoButtons();
+}
+function toggleSelected(tr) {
+  const k = tr.dataset.key;
+  if (selected.has(k)) selected.delete(k);
+  else selected.add(k);
+  tr.classList.toggle("selected", selected.has(k));
+  const cb = tr.querySelector(".batch-check");
+  if (cb) cb.checked = selected.has(k);
+  updateSelectedStat();
+}
+function toggleDone(tr) {
+  const k = tr.dataset.key;
+  const item = findAsset(k);
+  if (!item) return;
+  if (done.has(k)) {
+    done.delete(k);
+    showToast("已取消完成：" + item.serial + " " + item.name);
+  } else {
+    done.add(k);
+    showToast("已完成：" + item.serial + " " + item.name);
+  }
+  saveDone();
+  render();
+  const newRow = document.querySelector(`#tbody tr[data-key="${CSS.escape(k)}"]`);
+  if (newRow) newRow.classList.add("highlight");
+}
+function setBatchMode(on) {
+  batchMode = on;
+  document.body.classList.toggle("batch-mode", batchMode);
+  batchPanel.classList.toggle("show", batchMode);
+  batchToggleBtn.classList.toggle("primary", batchMode);
+  setEntryButtonState(batchToggleBtn, batchMode ? "↩" : "☑", batchMode ? "退出批量" : "批量编辑", batchMode ? "普通盘点" : "多选/反选");
+  if (!batchMode) selected.clear();
+  render();
+}
+function markSelected(makeDone) {
+  if (!selected.size) {
+    showToast("请先选择要批量处理的资产");
+    return;
+  }
+  const count = selected.size;
+  selected.forEach(k => {
+    if (makeDone) done.add(k);
+    else done.delete(k);
+  });
+  saveDone();
+  selected.clear();
+  render();
+  showToast(makeDone ? "已批量标记完成：" + count + " 条" : "已批量取消完成：" + count + " 条");
+}
+function locate() {
+  render();
+  const term = normalize(q.value);
+  document.querySelectorAll("tr.highlight").forEach(x => x.classList.remove("highlight"));
+  if (!term) return;
+  const trs = [...document.querySelectorAll("#tbody tr")];
+  let exact = trs.find(tr => {
+    const cells = [...tr.children].map(td => normalize(td.textContent));
+    return cells[1].startsWith(term) || cells[2] === term || cells[3] === term;
+  });
+  const target = exact || trs[0];
+  if (target) {
+    target.classList.add("highlight");
+    target.scrollIntoView({ behavior: "smooth", block: "center" });
+    showToast("已定位到匹配资产");
+  } else {
+    showToast("没有找到匹配资产");
+  }
+}
+q.addEventListener("input", () => {
+  render();
+  const term = normalize(q.value);
+  if (term && document.querySelectorAll("#tbody tr").length === 1) {
+    locate();
+  }
+});
+q.addEventListener("keydown", e => {
+  if (e.key === "Enter") locate();
+});
+document.getElementById("locateBtn").addEventListener("click", locate);
+document.getElementById("clearBtn").addEventListener("click", () => {
+  q.value = "";
+  render();
+  q.focus();
+});
+document.querySelectorAll(".tab").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll(".tab").forEach(x => x.classList.remove("active"));
+    btn.classList.add("active");
+    activeFilter = btn.dataset.filter;
+    render();
+  });
+});
+batchToggleBtn.addEventListener("click", () => setBatchMode(!batchMode));
+document.getElementById("selectVisibleBtn").addEventListener("click", () => {
+  filteredData().forEach(item => selected.add(keyOf(item)));
+  render();
+  showToast("已全选当前显示资产");
+});
+document.getElementById("invertSelectionBtn").addEventListener("click", () => {
+  const rows = filteredData();
+  if (!rows.length) {
+    showToast("当前没有可反选的资产");
+    return;
+  }
+  let selectedCount = 0;
+  rows.forEach(item => {
+    const k = keyOf(item);
+    if (selected.has(k)) {
+      selected.delete(k);
+    } else {
+      selected.add(k);
+      selectedCount++;
+    }
+  });
+  render();
+  showToast("已反选当前显示，当前已选 " + selected.size + " 条");
+});
+document.getElementById("clearSelectionBtn").addEventListener("click", () => {
+  selected.clear();
+  render();
+  showToast("已取消选择");
+});
+document.getElementById("markDoneBtn").addEventListener("click", () => markSelected(true));
+document.getElementById("markTodoBtn").addEventListener("click", () => markSelected(false));
+
+document.getElementById("resetBtn").addEventListener("click", () => {
+  if (confirm("确定要清空所有完成/变灰记录吗？\n不会删除已保存照片。")) {
+    done.clear();
+    saveDone();
+    render();
+    showToast("完成记录已清空");
+  }
+});
+
+photoInput.addEventListener("change", e => {
+  const file = e.target.files && e.target.files[0];
+  handlePhotoFile(file);
+});
+document.getElementById("closePhotoBtn").addEventListener("click", closePhotoModal);
+photoModal.addEventListener("click", e => {
+  if (e.target === photoModal) closePhotoModal();
+});
+downloadPhotoBtn.addEventListener("click", downloadActivePhoto);
+if (retakePhotoBtn) retakePhotoBtn.addEventListener("click", retakeActivePhoto);
+if (downloadAllPhotosBtn) downloadAllPhotosBtn.addEventListener("click", downloadAllPhotos);
+if (clearAllPhotosBtn) clearAllPhotosBtn.addEventListener("click", clearAllPhotos);
+if (importAssetsBtn) importAssetsBtn.addEventListener("click", openAssetEditor);
+if (closeAssetEditorBtn) closeAssetEditorBtn.addEventListener("click", closeAssetEditor);
+if (exitImportBtn) exitImportBtn.addEventListener("click", closeAssetEditor);
+if (appendAssetsBtn) appendAssetsBtn.addEventListener("click", () => importAssets("append"));
+if (appendAssetsTopBtn) appendAssetsTopBtn.addEventListener("click", () => importAssets("append"));
+if (expandPreviewBtn) expandPreviewBtn.addEventListener("click", () => setImportPreviewExpanded(!(assetEditorModal && assetEditorModal.classList.contains("preview-expanded"))));
+if (replaceCustomAssetsBtn) replaceCustomAssetsBtn.addEventListener("click", () => importAssets("replace"));
+if (assetImportText) assetImportText.addEventListener("input", () => renderImportPreview());
+document.querySelectorAll("[data-import-tab]").forEach(btn => btn.addEventListener("click", () => setImportTab(btn.dataset.importTab)));
+if (fillSampleBtn) fillSampleBtn.addEventListener("click", fillSampleImport);
+if (clearImportTextBtn) clearImportTextBtn.addEventListener("click", () => { if (assetImportText) assetImportText.value = ""; renderImportPreview([]); });
+if (chooseExcelBtn && excelInput) chooseExcelBtn.addEventListener("click", () => excelInput.click());
+if (excelInput) excelInput.addEventListener("change", e => readExcelFile(e.target.files && e.target.files[0]));
+if (copyTemplateBtn) copyTemplateBtn.addEventListener("click", copyTemplateHeader);
+if (downloadTemplateBtn) downloadTemplateBtn.addEventListener("click", downloadImportTemplate);
+if (excelDropzone) {
+  ["dragenter", "dragover"].forEach(evt => excelDropzone.addEventListener(evt, e => { e.preventDefault(); excelDropzone.classList.add("dragover"); }));
+  ["dragleave", "drop"].forEach(evt => excelDropzone.addEventListener(evt, e => { e.preventDefault(); excelDropzone.classList.remove("dragover"); }));
+  excelDropzone.addEventListener("drop", e => readExcelFile(e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]));
+}
+if (chooseAssetPhotoBtn && assetPhotoOcrInput) chooseAssetPhotoBtn.addEventListener("click", () => assetPhotoOcrInput.click());
+if (assetPhotoOcrInput) assetPhotoOcrInput.addEventListener("change", e => chooseOcrImage(e.target.files && e.target.files[0]));
+if (runPhotoOcrBtn) runPhotoOcrBtn.addEventListener("click", runPhotoOcr);
+if (exportCustomAssetsBtn) exportCustomAssetsBtn.addEventListener("click", exportCustomAssets);
+if (currentImportedList) currentImportedList.addEventListener("click", e => {
+  const btn = e.target.closest(".import-delete-one");
+  if (!btn) return;
+  customAssets = customAssets.filter(item => keyOf(item) !== btn.dataset.key);
+  saveCustomAssets();
+  renderCustomAssetList();
+  render();
+  showToast("已删除 1 条导入资产");
+});
+if (clearCustomAssetsBtn) clearCustomAssetsBtn.addEventListener("click", () => {
+  if (!customAssets.length) { showToast("当前没有导入资产"); return; }
+  if (!confirm("确定清空所有导入资产吗？\n不会删除原始 117 条资产。")) return;
+  customAssets = [];
+  saveCustomAssets();
+  renderCustomAssetList();
+  render();
+  showToast("导入资产已清空");
+});
+if (assetEditorModal) assetEditorModal.addEventListener("click", e => {
+  if (e.target === assetEditorModal) closeAssetEditor();
+});deletePhotoBtn.addEventListener("click", deleteActivePhoto);
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape" && photoModal.classList.contains("show")) closePhotoModal();
+  if (e.key === "Escape" && assetEditorModal && assetEditorModal.classList.contains("show")) closeAssetEditor();
+});
+
+const headerPanel = document.querySelector(".header");
+const collapseHeaderBtn = document.getElementById("collapseHeaderBtn");
+const HEADER_COLLAPSE_KEY = "asset_check_header_collapsed_v1";
+function setHeaderCollapsed(collapsed) {
+  if (!headerPanel || !collapseHeaderBtn) return;
+  headerPanel.classList.toggle("collapsed", collapsed);
+  collapseHeaderBtn.setAttribute("aria-expanded", String(!collapsed));
+  collapseHeaderBtn.setAttribute("title", collapsed ? "展开面板" : "收起面板");
+  collapseHeaderBtn.classList.toggle("is-collapsed", collapsed);
+  collapseHeaderBtn.setAttribute("aria-label", collapsed ? "展开顶部面板" : "收起顶部面板");
+  localStorage.setItem(HEADER_COLLAPSE_KEY, collapsed ? "1" : "0");
+}
+if (collapseHeaderBtn && headerPanel) {
+  setHeaderCollapsed(localStorage.getItem(HEADER_COLLAPSE_KEY) === "1");
+  collapseHeaderBtn.addEventListener("click", e => {
+    e.stopPropagation();
+    setHeaderCollapsed(!headerPanel.classList.contains("collapsed"));
+  });
+}
+
+
+// v7：移动端点击后自动移除按钮焦点，避免出现系统蓝色方框
+(function initNaturalTapFeedback() {
+  const blurTappedControl = event => {
+    const target = event.target && event.target.closest && event.target.closest('button, [role="button"], .tab, .collapse-toggle, .import-tab');
+    if (!target) return;
+    window.setTimeout(() => {
+      if (document.activeElement === target && typeof target.blur === 'function') target.blur();
+    }, 0);
+  };
+  document.addEventListener('pointerup', blurTappedControl, true);
+  document.addEventListener('touchend', blurTappedControl, true);
+  document.addEventListener('mouseup', blurTappedControl, true);
+})();
+
+
+render();
+</script>
+</body>
+</html>
